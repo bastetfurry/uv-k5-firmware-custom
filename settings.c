@@ -30,11 +30,10 @@
 #ifdef ENABLE_FEAT_F4HWN_RESET_CHANNEL
 static const uint32_t gDefaultFrequencyTable[] =
 {
-    14500000,    //
-    14550000,    //
-    43300000,    //
-    43320000,    //
-    43350000     //
+    14550000,   //
+    43350000,   //
+    44608125,   //
+    12150000,   //
 };
 #endif
 
