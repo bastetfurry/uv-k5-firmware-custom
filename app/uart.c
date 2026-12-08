@@ -250,8 +250,6 @@ static void CMD_0514(const uint8_t *pBuffer)
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
     
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
 
     SendVersion();
 }
@@ -439,8 +437,6 @@ static void CMD_052F(const uint8_t *pBuffer)
 
     Timestamp = pCmd->Timestamp;
 
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
 
     SendVersion();
 }
