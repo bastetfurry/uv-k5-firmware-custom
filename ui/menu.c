@@ -1156,7 +1156,8 @@ void UI_DisplayMenu(void)
                     gaugeMax = 63;
                     #endif
                 }
-                gEeprom.VOLUME_GAIN = gSubMenuSelection;
+                // Do not apply the selection live: EXIT must cancel the change
+                // gEeprom.VOLUME_GAIN = gSubMenuSelection;
                 BK4819_WriteRegister(BK4819_REG_48,
                     (11u << 12)                |     // ??? .. 0 ~ 15, doesn't seem to make any difference
                     ( 0u << 10)                |     // AF Rx Gain-1
