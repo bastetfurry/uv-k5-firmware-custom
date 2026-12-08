@@ -1057,5 +1057,10 @@ void SETTINGS_ResetTxLock(void)
         State[4] |= (1 << 6);
         EEPROM_WriteBuffer(OffsetVFO + 8, State);
     }
+
+    // Refresh both VFOs so the active channel picks up the TX_LOCK bits that
+    // were just written; otherwise it keeps transmitting until a channel change.
+    RADIO_ConfigureChannel(0, VFO_CONFIGURE_RELOAD);
+    RADIO_ConfigureChannel(1, VFO_CONFIGURE_RELOAD);
 }
 #endif
