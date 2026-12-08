@@ -538,7 +538,13 @@ void SETTINGS_FactoryReset(bool bIsAll)
         #endif
 
         #ifdef ENABLE_FEAT_F4HWN
-            EEPROM_WriteBuffer(0x1FF0, Template);
+            // 0xFF decodes as "everything on": inverted LCD, contrast 15,
+            // SetLck/SetMet/SetGui set, timer on, 60-minute sleep and 16
+            // spectrum steps (see SETTINGS_InitEEPROM and app/spectrum.c).
+            // Write the real defaults instead: byte 3 = 25 kHz / 64 steps /
+            // wide, byte 5 = contrast 10 with every display flag cleared.
+            const uint8_t DefaultSettings[8] = { 0x00, 0x00, 0x00, 0xC4, 0x00, 0x0A, 0x00, 0x00 };
+            EEPROM_WriteBuffer(0x1FF0, DefaultSettings);
         #endif
     }
 }
