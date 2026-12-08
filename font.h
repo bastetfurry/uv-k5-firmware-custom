@@ -22,7 +22,9 @@
 
 extern const uint8_t gFontBig[95 - 1][16 - 2];
 extern const uint8_t gFontBigDigits[11][26 - 6];
-extern const uint8_t gFont3x5[96][3];
+#define FONT_3X5_GLYPH_COUNT 96u
+#define FONT_3X5_PACKED_SIZE ((FONT_3X5_GLYPH_COUNT * 3u * 6u + 7u) / 8u)
+extern const uint8_t gFont3x5Packed[FONT_3X5_PACKED_SIZE];
 #define FONT_SMALL_WIDTH       6u
 #define FONT_SMALL_GLYPH_COUNT (95u - 1u)
 #define FONT_SMALL_PACKED_SIZE ((FONT_SMALL_GLYPH_COUNT * FONT_SMALL_WIDTH * 7u + 7u) / 8u)

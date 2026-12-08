@@ -281,8 +281,12 @@ static void sort(int16_t *a, int16_t *b)
 
       while ((c = *p++) && c != '\0') {
         c -= 0x20;
+        uint16_t bit = (uint16_t)c * 3u * 6u;
         for (int i = 0; i < 3; ++i) {
-          pixels = gFont3x5[c][i];
+          const uint16_t byte = bit >> 3;
+          const uint16_t packed = gFont3x5Packed[byte] | ((uint16_t)gFont3x5Packed[byte + 1u] << 8);
+          pixels = (packed >> (bit & 7u)) & 0x3Fu;
+          bit += 6u;
           for (int j = 0; j < 6; ++j) {
             if (pixels & 1) {
               if (statusbar)
