@@ -107,6 +107,7 @@ OBJS =
 # Startup files
 OBJS += start.o
 OBJS += init.o
+OBJS += compact_div.o
 ifeq ($(ENABLE_OVERLAY),1)
 	OBJS += sram-overlay.o
 endif
