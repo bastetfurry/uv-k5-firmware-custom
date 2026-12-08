@@ -1603,10 +1603,22 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 
     if (editing_name)
     {
-        if (!bKeyPressed && !bKeyHeld)
-        {   // EXIT while editing a name: step back, or leave at cursor 0
-            BACKLIGHT_TurnOn();
+        if (bKeyPressed && bKeyHeld)
+        {   // long press: step back one character
+            if (edit_index > 0)
+            {
+                edit_index--;
+                gAskForConfirmation = 0;
+                gRequestDisplayScreen = DISPLAY_MENU;
+            }
+            return;
+        }
 
+        if (bKeyPressed)
+            return; // short press: wait to see whether the key is held
+
+        if (!bKeyHeld)
+        {   // release: step back, or leave at cursor 0
             if (edit_index == 0)
                 goto Skip;
 
