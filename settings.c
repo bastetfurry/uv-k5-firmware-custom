@@ -398,6 +398,12 @@ void SETTINGS_LoadCalibration(void)
         gBatteryCalibration[0] = 1900;
         gBatteryCalibration[1] = 2000;
     }
+    // A wiped calibration zone (0x0000 / 0xFFFF) leaves [3] invalid. It is the
+    // divisor of the battery-voltage computation, so the reading collapses to
+    // "critical" and the radio can be trapped in reduced service -> reset.
+    // Bounds match MENU_BATCAL's accepted range, so a real calibration is kept.
+    if (gBatteryCalibration[3] < 1500 || gBatteryCalibration[3] > 3500)
+        gBatteryCalibration[3] = 2000;
     gBatteryCalibration[5] = 2300;
 
     #ifdef ENABLE_VOX
