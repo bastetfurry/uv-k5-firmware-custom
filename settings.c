@@ -514,6 +514,15 @@ void SETTINGS_FactoryReset(bool bIsAll)
 
     if (bIsAll)
     {
+        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
+            // The wipe above leaves 0x0E70 erased (0xFF). Byte 4 bit 1 is
+            // MENU_LOCK there, so Reset All would reboot with the menu locked.
+            // Clear KEY_LOCK/MENU_LOCK/SET_KEY to their reset defaults.
+            EEPROM_ReadBuffer(0x0E70, Template, sizeof(Template));
+            Template[4] &= (uint8_t)~0x7F;
+            EEPROM_WriteBuffer(0x0E70, Template);
+        #endif
+
         RADIO_InitInfo(gRxVfo, FREQ_CHANNEL_FIRST + BAND6_400MHz, 43350000);
 
         #ifdef ENABLE_FEAT_F4HWN_RESET_CHANNEL
