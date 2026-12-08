@@ -299,7 +299,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 
             case CODE_TYPE_DIGITAL:
             case CODE_TYPE_REVERSE_DIGITAL:
-                if (tmp > (ARRAY_SIZE(DCS_Options) - 1))
+                if (tmp > (DCS_OPTION_COUNT - 1))
                     tmp = 0;
                 break;
         }
@@ -321,7 +321,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 
             case CODE_TYPE_DIGITAL:
             case CODE_TYPE_REVERSE_DIGITAL:
-                if (tmp > (ARRAY_SIZE(DCS_Options) - 1))
+                if (tmp > (DCS_OPTION_COUNT - 1))
                     tmp = 0;
                 break;
         }

@@ -1139,11 +1139,11 @@ void UI_DisplayMain(void)
             break;
 
             case 2:
-            sprintf(String, "%03oN", DCS_Options[pConfig->Code]);
+            sprintf(String, "%03oN", DCS_GetOption(pConfig->Code));
             break;
 
             case 3:
-            sprintf(String, "%03oI", DCS_Options[pConfig->Code]);
+            sprintf(String, "%03oI", DCS_GetOption(pConfig->Code));
             break;
 
             default:
