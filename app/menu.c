@@ -1596,6 +1596,27 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 {
+    const bool editing_name = !gCssBackgroundScan
+        && UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME
+        && gIsInSubMenu
+        && edit_index >= 0;
+
+    if (editing_name)
+    {
+        if (!bKeyPressed && !bKeyHeld)
+        {   // EXIT while editing a name: step back, or leave at cursor 0
+            BACKLIGHT_TurnOn();
+
+            if (edit_index == 0)
+                goto Skip;
+
+            edit_index--;
+            gAskForConfirmation = 0;
+            gRequestDisplayScreen = DISPLAY_MENU;
+        }
+        return;
+    }
+
     if (bKeyHeld || !bKeyPressed)
         return;
 
@@ -1611,6 +1632,7 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
         {
             if (gInputBoxIndex == 0 || UI_MENU_GetCurrentMenuId() != MENU_OFFSET)
             {
+Skip:
                 gAskForConfirmation = 0;
                 gIsInSubMenu        = false;
                 gInputBoxIndex      = 0;
