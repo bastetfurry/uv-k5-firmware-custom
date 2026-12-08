@@ -544,7 +544,14 @@ void APP_StartListening(FUNCTION_Type_t function)
         gEeprom.DUAL_WATCH != DUAL_WATCH_OFF)
     {   // not scanning, dual watch is enabled
 
-        gDualWatchCountdown_10ms = dual_watch_count_after_2_10ms;
+        // Use a short hold only for MAIN TX DUAL RX, keep the legacy hold otherwise
+        const bool isMainTxDualRx =
+            (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) &&
+            (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF);
+
+        gDualWatchCountdown_10ms = isMainTxDualRx
+            ? dual_watch_count_after_2_10ms / 4
+            : dual_watch_count_after_2_10ms;
         gScheduleDualWatch       = false;
 
         // when crossband is active only the main VFO should be used for TX
