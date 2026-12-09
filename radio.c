@@ -68,7 +68,9 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
     if (att.band > BAND7_470MHz)
         return false;
 
-    if (!checkScanList || scanList > 4)
+    // Only lists 1..3 have a priority pair; 0 ("no list") and 4 ("1+2+3")
+    // used to index the priority arrays out of bounds and skip a channel.
+    if (!checkScanList || scanList < 1 || scanList > 3)
         return true;
 
     /*
