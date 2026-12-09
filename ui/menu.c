@@ -1263,8 +1263,8 @@ void UI_DisplayMenu(void)
 
         char *pPrintStr = String;
 
-        if (gSubMenuSelection < 0) {
-            pPrintStr = "NULL";
+        if (gSubMenuSelection < 0 || !IS_MR_CHANNEL(gSubMenuSelection)) {
+            pPrintStr = "EMPTY";
         } else {
             UI_GenerateChannelStringEx(String, true, gSubMenuSelection);
             pPrintStr = String;
@@ -1277,7 +1277,7 @@ void UI_DisplayMenu(void)
         pPrintStr = String[0] ? String : "--";
 
         // channel name and scan-list
-        if (gSubMenuSelection < 0 || !gEeprom.SCAN_LIST_ENABLED[i]) {
+        if (gSubMenuSelection < 0 || !IS_MR_CHANNEL(gSubMenuSelection) || !gEeprom.SCAN_LIST_ENABLED[i]) {
             UI_PrintString(pPrintStr, menu_item_x1, menu_item_x2, 2, 8);
         } else {
             /*
