@@ -197,7 +197,9 @@ extern const char        gSubMenu_D_RSP[4][11];
     #endif
 #endif
 
+#ifdef ENABLE_PTT_ID
 extern const char* const gSubMenu_PTT_ID[5];
+#endif
 #ifdef ENABLE_FEAT_F4HWN
     extern const char        gSubMenu_PONMSG[5][8];
 #else

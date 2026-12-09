@@ -328,10 +328,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = ARRAY_SIZE(gSubMenu_D_RSP) - 1;
             break;
 #endif
+#ifdef ENABLE_PTT_ID
         case MENU_PTT_ID:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_PTT_ID) - 1;
             break;
+#endif
 
         case MENU_BAT_TXT:
             //*pMin = 0;
@@ -742,10 +744,12 @@ void MENU_AcceptSetting(void)
             gEeprom.DTMF_PRELOAD_TIME = gSubMenuSelection * 10;
             break;
 
+#ifdef ENABLE_PTT_ID
         case MENU_PTT_ID:
             gTxVfo->DTMF_PTT_ID_TX_MODE = gSubMenuSelection;
             gRequestSaveChannel         = 1;
             return;
+#endif
 
         case MENU_BAT_TXT:
             gSetting_battery_text = gSubMenuSelection;
@@ -1235,9 +1239,11 @@ void MENU_ShowCurrentSetting(void)
             gSubMenuSelection = gEeprom.DTMF_PRELOAD_TIME / 10;
             break;
 
+#ifdef ENABLE_PTT_ID
         case MENU_PTT_ID:
             gSubMenuSelection = gTxVfo->DTMF_PTT_ID_TX_MODE;
             break;
+#endif
 
         case MENU_BAT_TXT:
             gSubMenuSelection = gSetting_battery_text;

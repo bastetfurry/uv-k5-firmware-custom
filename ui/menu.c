@@ -112,7 +112,9 @@ const t_menu_item MenuList[] =
 #endif
     {"UPCode",      MENU_UPCODE        },
     {"DWCode",      MENU_DWCODE        },
+#ifdef ENABLE_PTT_ID
     {"PTT ID",      MENU_PTT_ID        },
+#endif
     {"D ST",        MENU_D_ST          },
 #ifdef ENABLE_DTMF_CALLING
     {"D Resp",      MENU_D_RSP         },
@@ -267,6 +269,7 @@ const char gSubMenu_D_RSP[][11] =
 };
 #endif
 
+#ifdef ENABLE_PTT_ID
 const char* const gSubMenu_PTT_ID[] =
 {
     "OFF",
@@ -275,6 +278,7 @@ const char* const gSubMenu_PTT_ID[] =
     "UP+DOWN\nCODE",
     "APOLLO\nQUINDAR"
 };
+#endif
 
 const char gSubMenu_PONMSG[][8] =
 {
@@ -974,9 +978,11 @@ void UI_DisplayMenu(void)
             sprintf(String, "%d*10ms", gSubMenuSelection);
             break;
 
+#ifdef ENABLE_PTT_ID
         case MENU_PTT_ID:
             strcpy(String, gSubMenu_PTT_ID[gSubMenuSelection]);
             break;
+#endif
 
         case MENU_BAT_TXT:
             strcpy(String, gSubMenu_BAT_TXT[gSubMenuSelection]);

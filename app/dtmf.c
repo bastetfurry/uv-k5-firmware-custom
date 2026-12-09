@@ -80,6 +80,7 @@ void DTMF_clear_RX(void)
 
 void DTMF_SendEndOfTransmission(void)
 {
+#ifdef ENABLE_PTT_ID
     if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO) {
         BK4819_PlaySingleTone(2475, 250, 28, gEeprom.DTMF_SIDE_TONE);
     }
@@ -108,6 +109,7 @@ void DTMF_SendEndOfTransmission(void)
         AUDIO_AudioPathOff();
         gEnableSpeaker = false;
     }
+#endif
 
     BK4819_ExitDTMF_TX(true);
 }
@@ -449,6 +451,7 @@ void DTMF_Reply(void)
 #endif
         default:
         case DTMF_REPLY_NONE:
+#ifdef ENABLE_PTT_ID
             if (
 #ifdef ENABLE_DTMF_CALLING
                 gDTMF_CallState != DTMF_CALL_STATE_NONE           ||
@@ -463,6 +466,10 @@ void DTMF_Reply(void)
 
             // send TX-UP DTMF
             pString = gEeprom.DTMF_UP_CODE;
+#else
+            gDTMF_ReplyState = DTMF_REPLY_NONE;
+            return;
+#endif
             break;
     }
 
