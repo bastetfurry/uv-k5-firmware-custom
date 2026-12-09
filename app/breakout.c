@@ -23,7 +23,7 @@
 static uint32_t randSeed = 1;
 static uint8_t blockAnim = 0;
 
-bool isInitialized = false;
+bool Breakout_isInitialized = false;
 bool isPaused = false;
 bool isBeep = false;
 
@@ -36,7 +36,7 @@ int16_t ballCount = BALL_NUMBER;
 
 char str[12];
 
-KeyboardState kbd = {KEY_INVALID, KEY_INVALID, 0};
+KeyboardState Breakout_kbd = {KEY_INVALID, KEY_INVALID, 0};
 
 Brick brick[BRICK_NUMBER];
 Racket racket;
@@ -379,7 +379,7 @@ static void OnKeyDown(uint8_t key)
         break;
     case KEY_MENU:
         isPaused = !isPaused;
-        kbd.counter = 0;
+        Breakout_kbd.counter = 0;
         if(isPaused)
         {
             UI_PrintStringSmallBold("PAUSE", 0, 128, 4);
@@ -387,7 +387,7 @@ static void OnKeyDown(uint8_t key)
         break;
     case KEY_EXIT:
         isPaused = false;
-        isInitialized = false;
+        Breakout_isInitialized = false;
         break;
     }
     
@@ -403,7 +403,9 @@ static void OnKeyDown(uint8_t key)
 
 
 // Key 
-KEY_Code_t GetKey()
+// Unique name: app/spectrum.c and app/breakout.c are linked together when
+// ENABLE_SPECTRUM and ENABLE_FEAT_F4HWN_GAME are both on.
+KEY_Code_t Breakout_GetKey()
 {
     KEY_Code_t btn = KEYBOARD_Poll();
     if (btn == KEY_INVALID && !GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT))
@@ -413,34 +415,34 @@ KEY_Code_t GetKey()
     return btn;
 }
 
-// HandleUserInput 
-bool HandleUserInput()
+// Breakout_HandleUserInput
+bool Breakout_HandleUserInput()
 {
     // Store previous key state
-    kbd.prev = kbd.current;
+    Breakout_kbd.prev = Breakout_kbd.current;
     
     // Get the current key
-    kbd.current = GetKey();
+    Breakout_kbd.current = Breakout_GetKey();
     
     // Detect valid key press continuation (same key still pressed)
-    if (kbd.current != KEY_INVALID && kbd.current == kbd.prev)
+    if (Breakout_kbd.current != KEY_INVALID && Breakout_kbd.current == Breakout_kbd.prev)
     {
-        kbd.counter = 1;
+        Breakout_kbd.counter = 1;
     }
     else
     {
-        kbd.counter = 0;
+        Breakout_kbd.counter = 0;
     }
     
     // Process the key if counter indicates it should be handled
-    if (kbd.counter == 1)
+    if (Breakout_kbd.counter == 1)
     {
-        OnKeyDown(kbd.current);
+        OnKeyDown(Breakout_kbd.current);
         
         // Special handling for MENU key
-        if(kbd.current == KEY_MENU)
+        if(Breakout_kbd.current == KEY_MENU)
         {
-            kbd.counter = 0;
+            Breakout_kbd.counter = 0;
             SYSTEM_DelayMs(250);
         }
     }
@@ -451,8 +453,8 @@ bool HandleUserInput()
 // Tick
 static void Tick()
 {
-    HandleUserInput();
-    HandleUserInput();
+    Breakout_HandleUserInput();
+    Breakout_HandleUserInput();
 }
 
 // APP_RunBreakout
@@ -472,9 +474,9 @@ void APP_RunBreakout(void) {
         initRacket();
         initBall();
         memset(gStatusLine,  0, sizeof(gStatusLine));
-        isInitialized = true;
+        Breakout_isInitialized = true;
 
-        while(isInitialized)
+        while(Breakout_isInitialized)
         {
             Tick();
             if(!isPaused)

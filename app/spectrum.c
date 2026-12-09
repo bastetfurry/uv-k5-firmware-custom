@@ -50,7 +50,7 @@ const uint16_t RSSI_MAX_VALUE = 65535;
 static uint32_t initialFreq;
 static char String[32];
 
-bool isInitialized = false;
+bool Spectrum_isInitialized = false;
 bool isListening = true;
 bool monitorMode = false;
 bool redrawStatus = true;
@@ -64,7 +64,7 @@ State currentState = SPECTRUM, previousState = SPECTRUM;
 
 PeakInfo peak;
 ScanInfo scanInfo;
-KeyboardState kbd = {KEY_INVALID, KEY_INVALID, 0};
+KeyboardState Spectrum_kbd = {KEY_INVALID, KEY_INVALID, 0};
 
 #ifdef ENABLE_SCAN_RANGES
 static uint16_t blacklistFreqs[15];
@@ -270,8 +270,10 @@ static void GUI_DisplaySmallest(const char *pString, uint8_t x, uint8_t y,
 #endif
 
 // Utility functions
+// Unique namespace: app/spectrum.c and app/breakout.c are linked together when
+// ENABLE_SPECTRUM and ENABLE_FEAT_F4HWN_GAME are both on.
 
-KEY_Code_t GetKey()
+KEY_Code_t Spectrum_GetKey()
 {
     KEY_Code_t btn = KEYBOARD_Poll();
     if (btn == KEY_INVALID && !GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT))
@@ -464,7 +466,7 @@ static void DeInitSpectrum()
 {
     SetF(initialFreq);
     RestoreRegisters();
-    isInitialized = false;
+    Spectrum_isInitialized = false;
 }
 
 uint8_t GetBWRegValueForScan()
@@ -1552,36 +1554,36 @@ static void Render()
     ST7565_BlitFullScreen();
 }
 
-bool HandleUserInput()
+bool Spectrum_HandleUserInput()
 {
-    kbd.prev = kbd.current;
-    kbd.current = GetKey();
+    Spectrum_kbd.prev = Spectrum_kbd.current;
+    Spectrum_kbd.current = Spectrum_GetKey();
 
-    if (kbd.current != KEY_INVALID && kbd.current == kbd.prev)
+    if (Spectrum_kbd.current != KEY_INVALID && Spectrum_kbd.current == Spectrum_kbd.prev)
     {
-        if (kbd.counter < 16)
-            kbd.counter++;
+        if (Spectrum_kbd.counter < 16)
+            Spectrum_kbd.counter++;
         else
-            kbd.counter -= 3;
+            Spectrum_kbd.counter -= 3;
         SYSTEM_DelayMs(20);
     }
     else
     {
-        kbd.counter = 0;
+        Spectrum_kbd.counter = 0;
     }
 
-    if (kbd.counter == 3 || kbd.counter == 16)
+    if (Spectrum_kbd.counter == 3 || Spectrum_kbd.counter == 16)
     {
         switch (currentState)
         {
         case SPECTRUM:
-            OnKeyDown(kbd.current);
+            OnKeyDown(Spectrum_kbd.current);
             break;
         case FREQ_INPUT:
-            OnKeyDownFreqInput(kbd.current);
+            OnKeyDownFreqInput(Spectrum_kbd.current);
             break;
         case STILL:
-            OnKeyDownStill(kbd.current);
+            OnKeyDownStill(Spectrum_kbd.current);
             break;
         }
     }
@@ -1741,7 +1743,7 @@ static void Tick()
 
     if (!preventKeypress)
     {
-        HandleUserInput();
+        Spectrum_HandleUserInput();
     }
     if (newScanStart)
     {
@@ -1838,9 +1840,9 @@ void APP_RunSpectrum()
 
     memset(rssiHistory, 0, sizeof(rssiHistory));
 
-    isInitialized = true;
+    Spectrum_isInitialized = true;
 
-    while (isInitialized)
+    while (Spectrum_isInitialized)
     {
         Tick();
     }
