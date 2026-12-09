@@ -110,8 +110,10 @@ const t_menu_item MenuList[] =
 #ifdef ENABLE_DTMF_CALLING
     {"ANI ID",      MENU_ANI_ID        },
 #endif
+#ifdef ENABLE_PTT_ID
     {"UPCode",      MENU_UPCODE        },
     {"DWCode",      MENU_DWCODE        },
+#endif
 #ifdef ENABLE_PTT_ID
     {"PTT ID",      MENU_PTT_ID        },
 #endif
@@ -957,6 +959,7 @@ void UI_DisplayMenu(void)
             strcpy(String, gEeprom.ANI_DTMF_ID);
             break;
 #endif
+#ifdef ENABLE_PTT_ID
         case MENU_UPCODE:
             sprintf(String, "%.8s\n%.8s", gEeprom.DTMF_UP_CODE, gEeprom.DTMF_UP_CODE + 8);
             break;
@@ -964,6 +967,7 @@ void UI_DisplayMenu(void)
         case MENU_DWCODE:
             sprintf(String, "%.8s\n%.8s", gEeprom.DTMF_DOWN_CODE, gEeprom.DTMF_DOWN_CODE + 8);
             break;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_RSP:

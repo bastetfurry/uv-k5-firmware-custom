@@ -1704,6 +1704,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
     if (!gIsInSubMenu)
     {
+#ifdef ENABLE_PTT_ID
         if (UI_MENU_GetCurrentMenuId() == MENU_UPCODE 
             || UI_MENU_GetCurrentMenuId() == MENU_DWCODE 
 #ifdef ENABLE_DTMF_CALLING 
@@ -1711,6 +1712,10 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 #endif
             )
             return;
+#elif defined(ENABLE_DTMF_CALLING)
+        if (UI_MENU_GetCurrentMenuId() == MENU_ANI_ID)
+            return;
+#endif
         #if 1
             if (UI_MENU_GetCurrentMenuId() == MENU_DEL_CH || UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME)
                 if (!RADIO_CheckValidChannel(gSubMenuSelection, false, 0))
