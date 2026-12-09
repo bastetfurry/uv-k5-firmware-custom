@@ -163,6 +163,10 @@ void     BK4819_SendFSKData(uint16_t *pData);
 void     BK4819_PrepareFSKReceive(void);
 
 void     BK4819_PlayRoger(void);
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+void     BK4819_PlayRogerBeep(void);
+void     BK4819_PlayMorse(const char *pString);
+#endif
 
 void     BK4819_Enable_AfDac_DiscMode_TxDsp(void);
 

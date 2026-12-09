@@ -35,6 +35,9 @@
 #include "misc.h"
 #include "radio.h"
 #include "settings.h"
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+#include "app/callsign.h"
+#endif
 #include "ui/menu.h"
 
 VFO_Info_t    *gTxVfo;
@@ -1175,7 +1178,12 @@ void RADIO_SendCssTail(void)
 
 void RADIO_SendEndOfTransmission(void)
 {
-    BK4819_PlayRoger();
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+    if (gEeprom.ROGER == ROGER_MODE_CALLSIGN)
+        CALLSIGN_EndOfTransmission();
+    else
+#endif
+        BK4819_PlayRoger();
     DTMF_SendEndOfTransmission();
 
     // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash

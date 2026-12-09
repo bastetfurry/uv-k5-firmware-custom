@@ -1718,6 +1718,74 @@ static void BK4819_PlayRogerNormal(void)
 }
 
 
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+typedef struct {
+    uint8_t len;
+    uint8_t code; // element 0 = dot, 1 = dash, LSB first
+} morse_t;
+
+static const morse_t morseTable[37] = {
+    {2, 0x02}, {4, 0x01}, {4, 0x05}, {3, 0x01}, {1, 0x00}, {4, 0x04},
+    {3, 0x03}, {4, 0x00}, {2, 0x00}, {4, 0x0E}, {3, 0x05}, {4, 0x02},
+    {2, 0x03}, {2, 0x01}, {3, 0x07}, {4, 0x06}, {4, 0x0B}, {3, 0x02},
+    {3, 0x00}, {1, 0x01}, {3, 0x04}, {4, 0x08}, {3, 0x06}, {4, 0x09},
+    {4, 0x0D}, {4, 0x03},
+    {5, 0x1F}, {5, 0x1E}, {5, 0x1C}, {5, 0x18}, {5, 0x10},
+    {5, 0x00}, {5, 0x01}, {5, 0x03}, {5, 0x07}, {5, 0x0F},
+    {5, 0x09} // '/'
+};
+
+static int morse_index(char c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= '0' && c <= '9') return 26 + (c - '0');
+    if (c == '/') return 36;
+    return -1;
+}
+
+void BK4819_PlayRogerBeep(void)
+{
+    BK4819_PlayRogerNormal();
+}
+
+void BK4819_PlayMorse(const char *pString)
+{
+    BK4819_EnterTxMute();
+    BK4819_SetAF(BK4819_AF_MUTE); // transmitted only, no local side tone
+
+    BK4819_WriteRegister(BK4819_REG_70,
+        BK4819_REG_70_ENABLE_TONE1 | (66u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
+    BK4819_EnableTXLink();
+    SYSTEM_DelayMs(50);
+    BK4819_WriteRegister(BK4819_REG_71, scale_freq(800));
+
+    while (*pString) {
+        const char c = *pString++;
+        if (c == ' ') {
+            SYSTEM_DelayMs(350);
+            continue;
+        }
+        const int idx = morse_index(c);
+        if (idx < 0)
+            continue;
+
+        uint8_t code = morseTable[idx].code;
+        for (uint8_t i = 0; i < morseTable[idx].len; i++) {
+            BK4819_ExitTxMute();
+            SYSTEM_DelayMs((code & 1u) ? 150 : 50); // 25 WPM
+            BK4819_EnterTxMute();
+            SYSTEM_DelayMs(50);
+            code >>= 1;
+        }
+        SYSTEM_DelayMs(150); // extra inter-character gap
+    }
+
+    BK4819_WriteRegister(BK4819_REG_70, 0x0000);
+    BK4819_WriteRegister(BK4819_REG_30, 0xC1FE);
+    BK4819_ExitTxMute();
+}
+#endif
+
 void BK4819_PlayRogerMDC(void)
 {
     struct reg_value {

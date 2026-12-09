@@ -20,6 +20,9 @@
 
 #include "am_fix.h"
 #include "app/action.h"
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+#include "app/callsign.h"
+#endif
 
 #ifdef ENABLE_AIRCOPY
     #include "app/aircopy.h"
@@ -1553,6 +1556,10 @@ void cancelUserInputModes(void)
 void APP_TimeSlice500ms(void)
 {
     gNextTimeslice_500ms = false;
+
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+    CALLSIGN_TimeSlice500ms();
+#endif
     bool exit_menu = false;
 
     // Skipped authentic device check
