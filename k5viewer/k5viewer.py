@@ -13,7 +13,7 @@ import serial
 from serial.tools import list_ports
 
 # Version
-VERSION = '1.0'
+VERSION = '1.1'
 
 # Serial configuration
 DEFAULT_PORT = '/dev/ttyUSB0'  # Change if needed (/dev/cu.usbserial-11130)
@@ -24,10 +24,46 @@ TIMEOUT = 0.5
 WIDTH, HEIGHT = 128, 64
 FRAME_SIZE = 1024
 
-# Protocol
+# Protocol (radio -> PC)
 HEADER = b'\xAA\x55'
 TYPE_SCREENSHOT = b'\x01'
 TYPE_DIFF = b'\x02'
+
+# Protocol (PC -> radio key injection)
+KEY_TYPE_SHORT = 0x03
+KEY_TYPE_LONG = 0x04
+
+# Key codes, matching driver/keyboard.h
+KEY_CODES = {
+    '0': 0, '1': 1, '2': 2, '3': 3, '4': 4,
+    '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+    'MENU': 10, 'UP': 11, 'DOWN': 12, 'EXIT': 13,
+    'STAR': 14, 'F': 15, 'PTT': 16, 'SIDE2': 17, 'SIDE1': 18,
+}
+
+# Keys that require --allow-ptt-side
+GATED_KEYS = {'PTT', 'SIDE1', 'SIDE2'}
+
+# On-screen keypad, four columns per full row
+KEYPAD_ROWS = [
+    ['1', '2', '3', 'MENU'],
+    ['4', '5', '6', 'UP'],
+    ['7', '8', '9', 'DOWN'],
+    ['STAR', '0', 'F', 'EXIT'],
+    ['PTT', 'SIDE1', 'SIDE2'],
+]
+
+KEYPAD_BG = (24, 24, 24)
+KEY_BG = (64, 64, 64)
+KEY_FG = (240, 240, 240)
+KEY_DISABLED_BG = (40, 40, 40)
+KEY_DISABLED_FG = (120, 120, 120)
+KEY_PTT_BG = (150, 40, 40)
+KEY_BORDER = (120, 120, 120)
+
+KEYPAD_PAD = 6
+KEYPAD_BTN_H = 30
+KEYPAD_HINT_H = 24
 
 # Framebuffer
 framebuffer = bytearray([0] * FRAME_SIZE)
@@ -42,6 +78,7 @@ COLOR_SETS = {  # {key: (name, foreground, background)}
 
 DEFAULT_COLOR = "g"  # Must be a key of "COLOR_SETS"
 
+
 def send_keepalive(ser: serial.Serial):
     # Send keepalive frame
     try:
@@ -49,12 +86,24 @@ def send_keepalive(ser: serial.Serial):
     except serial.SerialException:
         pass
 
+
+def send_key(ser: serial.Serial, key: str, long: bool = False):
+    """Send a short or long key press to the radio.
+
+    Firmware protocol: AA 55 03 <key> (short), AA 55 04 <key> (long).
+    The firmware holds the injected key for a few polls and then releases it.
+    """
+    code = KEY_CODES[key]
+    frame = bytes((0xAA, 0x55, KEY_TYPE_LONG if long else KEY_TYPE_SHORT, code))
+    ser.write(frame)
+
+
 def read_frame(ser: serial.Serial) -> bytearray:
     global framebuffer
     while True:
         try:
             b = ser.read(1)
-        except serial.SerialException as e:
+        except serial.SerialException:
             #print(f"[ERROR] Serial read failed: {e}")
             print("[!] Your USB serial cable is probably being used by another application such as Chirp or Chrome.")
             sys.exit(1)
@@ -88,7 +137,11 @@ def apply_diff(framebuffer: bytearray, diff_payload: bytes) -> bytearray:
     return framebuffer
 
 
-def draw_frame(screen: pygame.Surface, framebuffer: bytearray, bg_color: pygame.Color, fg_color: pygame.Color, pixel_size: int = 4, pixel_lcd: int = 0) -> pygame.Surface:
+def render_radio_surface(framebuffer: bytearray, bg_color: pygame.Color, fg_color: pygame.Color,
+                         pixel_size: int, pixel_lcd: int = 0) -> pygame.Surface:
+    surface = pygame.Surface((WIDTH * (pixel_size - 1), HEIGHT * pixel_size))
+    surface.fill(bg_color)
+
     def get_bit(bit_idx):
         byte_idx = bit_idx // 8
         bit_pos = bit_idx % 8
@@ -96,30 +149,83 @@ def draw_frame(screen: pygame.Surface, framebuffer: bytearray, bg_color: pygame.
             return (framebuffer[byte_idx] >> bit_pos) & 0x01
         return 0
 
-    screen.fill(bg_color)
     bit_index = 0
-    for y in range(64):
-        for x in range(128):
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
             if get_bit(bit_index):
                 px = x * (pixel_size - 1)
                 py = y * pixel_size
-                pygame.draw.rect(screen, fg_color, (px, py, pixel_size - 1 - pixel_lcd, pixel_size - pixel_lcd))
+                pygame.draw.rect(surface, fg_color,
+                                 (px, py, pixel_size - 1 - pixel_lcd, pixel_size - pixel_lcd))
             bit_index += 1
+    return surface
 
-    pygame.display.flip()
-    return pygame.display.get_surface().copy()
+
+def window_geometry(pixel_size: int):
+    radio_w = WIDTH * (pixel_size - 1)
+    radio_h = HEIGHT * pixel_size
+    keypad_h = KEYPAD_PAD + len(KEYPAD_ROWS) * (KEYPAD_BTN_H + KEYPAD_PAD) + KEYPAD_HINT_H
+    return radio_w, radio_h + keypad_h, radio_h
+
+
+def keypad_rects(window_width: int, radio_h: int):
+    button_w = (window_width - KEYPAD_PAD * 5) // 4
+    rects = []
+    for row_index, row in enumerate(KEYPAD_ROWS):
+        total_w = len(row) * button_w + (len(row) - 1) * KEYPAD_PAD
+        x0 = (window_width - total_w) // 2
+        y = radio_h + KEYPAD_PAD + row_index * (KEYPAD_BTN_H + KEYPAD_PAD)
+        for col_index, key in enumerate(row):
+            rects.append((key, pygame.Rect(
+                x0 + col_index * (button_w + KEYPAD_PAD), y, button_w, KEYPAD_BTN_H)))
+    return rects
+
+
+def draw_keypad(window: pygame.Surface, font: pygame.font.Font, rects,
+                allow_ptt_side: bool, radio_h: int):
+    window.fill(KEYPAD_BG, (0, radio_h, window.get_width(), window.get_height() - radio_h))
+
+    for key, rect in rects:
+        gated = key in GATED_KEYS and not allow_ptt_side
+        if gated:
+            bg = KEY_DISABLED_BG
+            fg = KEY_DISABLED_FG
+        elif key == 'PTT':
+            bg = KEY_PTT_BG
+            fg = KEY_FG
+        else:
+            bg = KEY_BG
+            fg = KEY_FG
+
+        pygame.draw.rect(window, bg, rect)
+        pygame.draw.rect(window, KEY_BORDER, rect, 1)
+        text = font.render(key, True, fg)
+        window.blit(text, text.get_rect(center=rect.center))
+
+    gate = "ON" if allow_ptt_side else "OFF"
+    hint = f"left-click = short   right-click = long   |   PTT/SIDE: {gate}"
+    hint_color = KEY_FG if allow_ptt_side else KEY_DISABLED_FG
+    hint_surface = font.render(hint, True, hint_color)
+    hint_y = window.get_height() - KEYPAD_HINT_H + 4
+    window.blit(hint_surface, hint_surface.get_rect(center=(window.get_width() // 2, hint_y + 8)))
 
 
 def run_viewer(args: argparse.Namespace, ser: serial.Serial):
     pixel_size = 5
     pixel_lcd = 0
     pygame.init()
-    screen = pygame.display.set_mode((WIDTH * (pixel_size - 1), HEIGHT * pixel_size))
+
+    window_width, window_height, radio_h = window_geometry(pixel_size)
+    window = pygame.display.set_mode((window_width, window_height))
+    font = pygame.font.SysFont("monospace", 14, bold=True)
+    rects = keypad_rects(window_width, radio_h)
+
     base_title = f"Quansheng K5Viewer v{VERSION} by F4HWN"
     pygame.display.set_caption(f"{base_title} – No data")
 
     fg_color, bg_color = COLOR_SETS[DEFAULT_COLOR][1:]
-    last_surface = None
+    radio_surface = render_radio_surface(framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+    needs_render = True
     frame_count = 0
     frame_lost = 0
     last_time = time.monotonic()
@@ -131,37 +237,54 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_q:
                     raise KeyboardInterrupt
-                if event.key == pygame.K_SPACE and last_surface:
+                if event.key == pygame.K_SPACE:
                     filename = datetime.datetime.now().strftime("screenshot_%Y%m%d_%H%M%S.png")
-                    pygame.image.save(last_surface, filename)
+                    pygame.image.save(radio_surface, filename)
                     print(f"[✔] Screenshot saved: {filename}")
                 elif event.key == pygame.K_p:
                     pixel_lcd = 1 - pixel_lcd
-                    draw_frame(screen, framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+                    needs_render = True
                 elif event.key == pygame.K_i:
                     if bg_color == pygame.Color(0, 0, 0):
                         bg_color, fg_color = fg_color, pygame.Color(0, 0, 0)
                     else:
                         bg_color, fg_color = pygame.Color(0, 0, 0), bg_color
-                    draw_frame(screen, framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+                    needs_render = True
                 elif event.key == pygame.K_UP:
                     if pixel_size < 12:
                         pixel_size += 1
-                    #print(f"[✔] Resize: {pixel_size, (WIDTH * (pixel_size - 1)), HEIGHT * pixel_size}")
-                    screen = pygame.display.set_mode((WIDTH * (pixel_size - 1), HEIGHT * pixel_size))
-                    draw_frame(screen, framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+                        window_width, window_height, radio_h = window_geometry(pixel_size)
+                        window = pygame.display.set_mode((window_width, window_height))
+                        rects = keypad_rects(window_width, radio_h)
+                        needs_render = True
                 elif event.key == pygame.K_DOWN:
                     if pixel_size > 3:
                         pixel_size -= 1
-                    #print(f"[✔] Resize: {pixel_size, (WIDTH * (pixel_size - 1)), HEIGHT * pixel_size}")
-                    screen = pygame.display.set_mode((WIDTH * (pixel_size - 1), HEIGHT * pixel_size))
-                    draw_frame(screen, framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+                        window_width, window_height, radio_h = window_geometry(pixel_size)
+                        window = pygame.display.set_mode((window_width, window_height))
+                        rects = keypad_rects(window_width, radio_h)
+                        needs_render = True
                 pressed_key = event.unicode
                 if pressed_key in COLOR_SETS.keys():
                     fg_color, bg_color = COLOR_SETS[pressed_key][1:]
+                    needs_render = True
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
+                for key, rect in rects:
+                    if not rect.collidepoint(event.pos):
+                        continue
+                    if key in GATED_KEYS and not args.allow_ptt_side:
+                        print(f"[!] {key} is gated; restart with --allow-ptt-side to enable it.")
+                        break
+                    try:
+                        send_key(ser, key, long=(event.button == 3))
+                        print(f"[>] {key} {'long' if event.button == 3 else 'short'}")
+                    except serial.SerialException as e:
+                        print(f"[!] Serial write failed: {e}")
+                    break
+
         frame = read_frame(ser)
         if frame:
-            last_surface = draw_frame(screen, framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+            needs_render = True
             frame_count += 1
             now = time.monotonic()
             if now - last_time >= 1.0:
@@ -174,6 +297,15 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
             frame_lost = min(frame_lost + 1, 5)
             if frame_lost == 5:
                 pygame.display.set_caption(f"{base_title} – No data")
+
+        if needs_render:
+            radio_surface = render_radio_surface(framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+            needs_render = False
+
+        window.fill(KEYPAD_BG)
+        window.blit(radio_surface, (0, 0))
+        draw_keypad(window, font, rects, args.allow_ptt_side, radio_h)
+        pygame.display.flip()
 
         send_keepalive(ser)
 
@@ -194,12 +326,15 @@ def cmd_list_ports(args: argparse.Namespace):
 def main():
     parser = argparse.ArgumentParser(
         prog="K5Viewer",
-        description="A live viewer for UV-K5 radios with F4HWN firmware",
+        description="A live viewer and optional remote keypad for UV-K5 radios with F4HWN firmware",
         epilog="F4HWN repo: https://github.com/armel/uv-k5-firmware-custom"
     )
     parser.add_argument("--list-ports", action="store_true", help="list available ports and exit")
     parser.add_argument("--port", type=str, help="serial port to use (in place of 'DEFAULT_PORT')")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}", help="show program's version number and exit")
+    parser.add_argument("--allow-ptt-side", action="store_true",
+                        help="enable remote PTT and side-key injection (TX-capable)")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}",
+                        help="show program's version number and exit")
 
     args = parser.parse_args()
     if args.list_ports:
