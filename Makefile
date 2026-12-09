@@ -81,6 +81,64 @@ ENABLE_OVERLAY                  ?= 0
 ENABLE_LTO                      ?= 1
 ENABLE_EXPERIMENTAL_CLFAGS      ?= 1
 
+# ---- BUILD OPTION DEPENDENCY VALIDATION ----
+# Hard dependencies abort the build instead of silently producing a firmware
+# without the requested feature. Cosmetic debug switches are only clamped.
+
+ifeq ($(ENABLE_FEAT_F4HWN_SCREENSHOT),1)
+  ifneq ($(ENABLE_UART),1)
+    $(error ENABLE_FEAT_F4HWN_SCREENSHOT=1 requires ENABLE_UART=1)
+  endif
+endif
+
+ifeq ($(ENABLE_EXTRA_UART_CMD),1)
+  ifneq ($(ENABLE_UART),1)
+    $(error ENABLE_EXTRA_UART_CMD=1 requires ENABLE_UART=1)
+  endif
+endif
+
+ifeq ($(ENABLE_UART_RW_BK_REGS),1)
+  ifneq ($(ENABLE_UART),1)
+    $(error ENABLE_UART_RW_BK_REGS=1 requires ENABLE_UART=1)
+  endif
+endif
+
+# ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE is only defined when the viewer feature
+# is enabled. The guard below is a no-op while the flag is undefined.
+ifeq ($(ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE),1)
+  ifneq ($(ENABLE_UART),1)
+    $(error ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE=1 requires ENABLE_UART=1)
+  endif
+  ifneq ($(ENABLE_FEAT_F4HWN_SCREENSHOT),1)
+    $(error ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE=1 requires ENABLE_FEAT_F4HWN_SCREENSHOT=1)
+  endif
+endif
+
+# The ENABLE_FEAT_F4HWN_* family is meaningless with the F4HWN mods off.
+# List kept explicit: keep in sync when a new family flag is added.
+F4HWN_FAMILY ?= GAME SCREENSHOT SPECTRUM RX_TX_TIMER CHARGING_C SLEEP \
+                RESUME_STATE NARROWER INV CTR RESCUE_OPS VOL RESET_CHANNEL \
+                PMR GMRS_FRS_MURS CA DEBUG
+
+ifeq ($(ENABLE_FEAT_F4HWN),0)
+  F4HWN_FAMILY_ON := $(strip $(foreach f,$(F4HWN_FAMILY),$(if $(filter 1,$(ENABLE_FEAT_F4HWN_$(f))),$(f))))
+  ifneq ($(F4HWN_FAMILY_ON),)
+    $(error ENABLE_FEAT_F4HWN=0 requires the ENABLE_FEAT_F4HWN_* family off (still on: $(F4HWN_FAMILY_ON)))
+  endif
+endif
+
+# Show-data switches have no data source without the AM fix.
+ifeq ($(ENABLE_AM_FIX),0)
+  ifneq ($(ENABLE_AM_FIX_SHOW_DATA),0)
+    $(warning ENABLE_AM_FIX_SHOW_DATA has no effect with ENABLE_AM_FIX=0; disabling)
+    ENABLE_AM_FIX_SHOW_DATA := 0
+  endif
+  ifneq ($(ENABLE_AGC_SHOW_DATA),0)
+    $(warning ENABLE_AGC_SHOW_DATA has no effect with ENABLE_AM_FIX=0; disabling)
+    ENABLE_AGC_SHOW_DATA := 0
+  endif
+endif
+
 #############################################################
 
 ifeq ($(ENABLE_FEAT_F4HWN),1)
