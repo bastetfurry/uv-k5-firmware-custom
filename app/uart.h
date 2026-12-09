@@ -21,6 +21,9 @@
 
 bool UART_IsCommandAvailable(void);
 void UART_HandleCommand(void);
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+void UART_ParseK5Viewer(void);
+#endif
 
 #endif
 

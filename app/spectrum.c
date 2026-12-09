@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 #include "app/spectrum.h"
+#include "app/uart.h"
 #include "am_fix.h"
 #include "audio.h"
 #include "misc.h"
@@ -1707,6 +1708,12 @@ static void UpdateListening()
 
 static void Tick()
 {
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+    // The spectrum loop does not run APP_TimeSlice10ms, so poll the viewer
+    // protocol here; otherwise remote keys never reach this screen.
+    UART_ParseK5Viewer();
+#endif
+
 #ifdef ENABLE_AM_FIX
     if (gNextTimeslice)
     {

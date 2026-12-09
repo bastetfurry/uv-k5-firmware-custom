@@ -486,7 +486,7 @@ static void CMD_0602_WriteBK4819Reg(const uint8_t *pBuffer)
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
-static void UART_ParseK5Viewer(void)
+void UART_ParseK5Viewer(void)
 {
     const uint16_t DmaLength = DMA_CH0->ST & 0xFFFU;
 
