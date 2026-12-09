@@ -1424,9 +1424,16 @@ void APP_TimeSlice10ms(void)
     }
 
     #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
-    if (gUpdateDisplayCurrent || gUpdateStatusCurrent) {
-        getScreenShot(false);
-    }
+    #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+        if (gK5ViewerForceFull && gKeyReading0 == KEY_INVALID) {
+            gK5ViewerForceFull = false;
+            getScreenShot(true);
+        }
+        else
+    #endif
+        if (gUpdateDisplayCurrent || gUpdateStatusCurrent) {
+            getScreenShot(false);
+        }
     #endif
 
     // Skipping authentic device checks

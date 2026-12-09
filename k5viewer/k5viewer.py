@@ -18,7 +18,7 @@ VERSION = '1.1'
 # Serial configuration
 DEFAULT_PORT = '/dev/ttyUSB0'  # Change if needed (/dev/cu.usbserial-11130)
 BAUDRATE = 38400
-TIMEOUT = 0.5
+TIMEOUT = 0.05
 
 # Screen configuration
 WIDTH, HEIGHT = 128, 64
@@ -67,6 +67,7 @@ KEYPAD_HINT_H = 24
 
 # Framebuffer
 framebuffer = bytearray([0] * FRAME_SIZE)
+frame_buffer = b''
 
 
 COLOR_SETS = {  # {key: (name, foreground, background)}
@@ -98,31 +99,47 @@ def send_key(ser: serial.Serial, key: str, long: bool = False):
     ser.write(frame)
 
 
-def read_frame(ser: serial.Serial) -> bytearray:
-    global framebuffer
+def read_frames(ser: serial.Serial) -> bool:
+    """Read all complete frames available, update the global framebuffer.
+
+    Buffered parsing avoids one serial read per byte, which made the initial
+    full-frame refresh very slow.
+    """
+    global framebuffer, frame_buffer
+    try:
+        data = ser.read(4096)
+    except serial.SerialException:
+        print("[!] Your USB serial cable is probably being used by another application such as Chirp or Chrome.")
+        sys.exit(1)
+    if data:
+        frame_buffer += data
+
+    changed = False
     while True:
-        try:
-            b = ser.read(1)
-        except serial.SerialException:
-            #print(f"[ERROR] Serial read failed: {e}")
-            print("[!] Your USB serial cable is probably being used by another application such as Chirp or Chrome.")
-            sys.exit(1)
-        if not b:
-            return None
-        if b == HEADER[0:1]:
-            b2 = ser.read(1)
-            if b2 == HEADER[1:2]:
-                t = ser.read(1)
-                size_bytes = ser.read(2)
-                size = int.from_bytes(size_bytes, 'big')
-                if t == TYPE_SCREENSHOT and size == FRAME_SIZE:
-                    payload = ser.read(FRAME_SIZE)
-                    framebuffer = bytearray(payload)
-                    return framebuffer
-                elif t == TYPE_DIFF and size % 9 == 0:
-                    payload = ser.read(size)
-                    framebuffer = apply_diff(framebuffer, payload)
-                    return framebuffer
+        i = frame_buffer.find(HEADER)
+        if i < 0:
+            frame_buffer = frame_buffer[-1:] if frame_buffer else b''
+            break
+        frame_buffer = frame_buffer[i:]
+        if len(frame_buffer) < 5:
+            break
+        t = frame_buffer[2:3]
+        size = int.from_bytes(frame_buffer[3:5], 'big')
+        if len(frame_buffer) < 5 + size:
+            break
+        payload = frame_buffer[5:5 + size]
+        rest = frame_buffer[5 + size:]
+        if rest[:1] == b'\x0A':
+            rest = rest[1:]
+        frame_buffer = rest
+
+        if t == TYPE_SCREENSHOT and size == FRAME_SIZE:
+            framebuffer = bytearray(payload)
+            changed = True
+        elif t == TYPE_DIFF and size % 9 == 0:
+            framebuffer = apply_diff(framebuffer, payload)
+            changed = True
+    return changed
 
 
 def apply_diff(framebuffer: bytearray, diff_payload: bytes) -> bytearray:
@@ -226,6 +243,8 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
     fg_color, bg_color = COLOR_SETS[DEFAULT_COLOR][1:]
     radio_surface = render_radio_surface(framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
     needs_render = True
+    force_render = False
+    last_render = 0.0
     frame_count = 0
     frame_lost = 0
     last_time = time.monotonic()
@@ -243,31 +262,31 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
                     print(f"[✔] Screenshot saved: {filename}")
                 elif event.key == pygame.K_p:
                     pixel_lcd = 1 - pixel_lcd
-                    needs_render = True
+                    force_render = True
                 elif event.key == pygame.K_i:
                     if bg_color == pygame.Color(0, 0, 0):
                         bg_color, fg_color = fg_color, pygame.Color(0, 0, 0)
                     else:
                         bg_color, fg_color = pygame.Color(0, 0, 0), bg_color
-                    needs_render = True
+                    force_render = True
                 elif event.key == pygame.K_UP:
                     if pixel_size < 12:
                         pixel_size += 1
                         window_width, window_height, radio_h = window_geometry(pixel_size)
                         window = pygame.display.set_mode((window_width, window_height))
                         rects = keypad_rects(window_width, radio_h)
-                        needs_render = True
+                        force_render = True
                 elif event.key == pygame.K_DOWN:
                     if pixel_size > 3:
                         pixel_size -= 1
                         window_width, window_height, radio_h = window_geometry(pixel_size)
                         window = pygame.display.set_mode((window_width, window_height))
                         rects = keypad_rects(window_width, radio_h)
-                        needs_render = True
+                        force_render = True
                 pressed_key = event.unicode
                 if pressed_key in COLOR_SETS.keys():
                     fg_color, bg_color = COLOR_SETS[pressed_key][1:]
-                    needs_render = True
+                    force_render = True
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                 for key, rect in rects:
                     if not rect.collidepoint(event.pos):
@@ -282,7 +301,7 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
                         print(f"[!] Serial write failed: {e}")
                     break
 
-        frame = read_frame(ser)
+        frame = read_frames(ser)
         if frame:
             needs_render = True
             frame_count += 1
@@ -294,18 +313,20 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
                 last_time = now
                 frame_lost = 0
         else:
-            frame_lost = min(frame_lost + 1, 5)
-            if frame_lost == 5:
+            frame_lost = min(frame_lost + 1, 50)
+            if frame_lost == 50:
                 pygame.display.set_caption(f"{base_title} – No data")
 
-        if needs_render:
+        now = time.monotonic()
+        if force_render or (needs_render and now - last_render >= 0.05):
             radio_surface = render_radio_surface(framebuffer, bg_color, fg_color, pixel_size, pixel_lcd)
+            window.fill(KEYPAD_BG)
+            window.blit(radio_surface, (0, 0))
+            draw_keypad(window, font, rects, args.allow_ptt_side, radio_h)
+            pygame.display.flip()
             needs_render = False
-
-        window.fill(KEYPAD_BG)
-        window.blit(radio_surface, (0, 0))
-        draw_keypad(window, font, rects, args.allow_ptt_side, radio_h)
-        pygame.display.flip()
+            force_render = False
+            last_render = now
 
         send_keepalive(ser)
 

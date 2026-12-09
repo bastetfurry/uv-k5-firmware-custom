@@ -151,7 +151,7 @@ make ENABLE_SPECTRUM=0 ENABLE_FMRADIO=1 ENABLE_VOX=1 ENABLE_AIRCOPY=1 \
 
 Measured with the project Docker toolchain (Alpine 3.22 / GCC 15.1):
 
-- Broadcast + remote: **60,356 B**, 1,084 B headroom.
+- Broadcast + remote: **60,396 B**, 1,044 B headroom.
 - Basic + remote: overflows by 416 B, so this feature currently targets
   Broadcast only.
 - With the flag off, the Broadcast build is byte-identical to the

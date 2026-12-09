@@ -54,6 +54,7 @@ extern bool       gWasFKeyPressed;
 // Serial key injection (K5Viewer remote keypad).
 extern volatile KEY_Code_t gKeyFromSerial;
 extern volatile uint16_t   gK5ViewerKeepAlive;
+extern volatile bool       gK5ViewerForceFull;
 bool KEYBOARD_ProcessProtocolByte(uint8_t b);
 void KEYBOARD_ResetProtocolParser(void);
 void KEYBOARD_K5ViewerTimeSlice10ms(void);

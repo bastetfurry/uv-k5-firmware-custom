@@ -36,6 +36,7 @@ bool       gWasFKeyPressed  = false;
 
 volatile KEY_Code_t gKeyFromSerial    = KEY_INVALID;
 volatile uint16_t   gK5ViewerKeepAlive = 0;
+volatile bool       gK5ViewerForceFull = false;
 
 static uint8_t gSerialKeyHoldCount;
 static bool    gSerialKeyLong;
@@ -115,8 +116,13 @@ bool KEYBOARD_ProcessProtocolByte(uint8_t b)
             break;
     }
 
-    if (connected)
+    if (connected) {
+        // First packet after a disconnect: ask the screenshot path for a
+        // complete frame, even if the UI is currently static.
+        if (gK5ViewerKeepAlive == 0)
+            gK5ViewerForceFull = true;
         gK5ViewerKeepAlive = K5VIEWER_KEEPALIVE_TICKS;
+    }
 
     return connected;
 }
