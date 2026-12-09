@@ -50,6 +50,15 @@ extern KEY_Code_t gKeyReading1;
 extern uint16_t   gDebounceCounter;
 extern bool       gWasFKeyPressed;
 
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+// Serial key injection (K5Viewer remote keypad).
+extern volatile KEY_Code_t gKeyFromSerial;
+extern volatile uint16_t   gK5ViewerKeepAlive;
+bool KEYBOARD_ProcessProtocolByte(uint8_t b);
+void KEYBOARD_ResetProtocolParser(void);
+void KEYBOARD_K5ViewerTimeSlice10ms(void);
+#endif
+
 KEY_Code_t KEYBOARD_Poll(void);
 
 #endif

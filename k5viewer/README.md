@@ -63,9 +63,9 @@ pip install pyserial pygame
  > [!NOTE]   
  > If no --port is provided, the script defaults to /dev/ttyUSB0.
  >
- > The remote keypad requires firmware that implements the key-injection
- > protocol below. The stock V1 screenshot firmware only sends screen frames;
->  this feature branch is paired with `feature/k5viewer-remote` firmware work.
+ > The remote keypad requires firmware built with
+ > `ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE=1` (this feature branch). The mainline V1
+ > screenshot firmware only sends screen frames and ignores the key frames.
 
 Alternatively, you can manually edit the script and change the `DEFAULT_PORT` variable near the top of the file:
 
@@ -133,8 +133,29 @@ Key codes (match `driver/keyboard.h`):
 | | | 18 | SIDE1 |
 
 The firmware parses these frames, injects the key through `KEYBOARD_Poll()`,
-and auto-releases it. The current mainline V1 build does not yet implement this;
-it is the firmware half of the `feature/k5viewer-remote` experiment.
+and auto-releases it. This feature branch implements it behind
+`ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE`; the mainline V1 build does not.
+
+## 🧱 Firmware build
+
+Build an edition with the remote keypad enabled, e.g. Broadcast:
+
+```bash
+make ENABLE_SPECTRUM=0 ENABLE_FMRADIO=1 ENABLE_VOX=1 ENABLE_AIRCOPY=1 \
+     ENABLE_FEAT_F4HWN_SCREENSHOT=1 ENABLE_FEAT_F4HWN_GAME=0 \
+     ENABLE_FEAT_F4HWN_PMR=1 ENABLE_FEAT_F4HWN_GMRS_FRS_MURS=1 \
+     ENABLE_NOAA=0 ENABLE_FEAT_F4HWN_RESCUE_OPS=0 \
+     EDITION_STRING=Broadcast ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE=1 \
+     TARGET=f4hwn.broadcast
+```
+
+Measured with the project Docker toolchain (Alpine 3.22 / GCC 15.1):
+
+- Broadcast + remote: **60,356 B**, 1,084 B headroom.
+- Basic + remote: overflows by 416 B, so this feature currently targets
+  Broadcast only.
+- With the flag off, the Broadcast build is byte-identical to the
+  `6d6a057` baseline (`6a10ee01…`).
 
 
 Screenshots are saved as `screenshot_YYYYMMDD_HHMMSS.png` in the same directory.

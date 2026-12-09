@@ -15,6 +15,7 @@
  */
 
 #include "debugging.h"
+#include "driver/keyboard.h"
 #include "driver/st7565.h"
 #include "screenshot.h"
 #include "misc.h"
@@ -49,6 +50,11 @@ void getScreenShot(bool force)
     {
         return;
     }
+
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+    // UART_Send is blocking; don't let a frame transfer swallow an injected key.
+    if (gKeyReading0 != KEY_INVALID) return;
+#endif
 
     // Build current frame from status line (first 8 lines)
     for (uint8_t b = 0; b < 8; b++) {

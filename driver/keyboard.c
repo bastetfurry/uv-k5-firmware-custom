@@ -27,6 +27,107 @@ KEY_Code_t gKeyReading1     = KEY_INVALID;
 uint16_t   gDebounceCounter = 0;
 bool       gWasFKeyPressed  = false;
 
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+// K5Viewer remote keypad.
+// PC -> radio: 55 AA 00 00 keepalive, AA 55 03 <key> short, AA 55 04 <key> long.
+#define SERIAL_KEY_SHORT_POLLS     5
+#define SERIAL_KEY_LONG_POLLS      45
+#define K5VIEWER_KEEPALIVE_TICKS   100
+
+volatile KEY_Code_t gKeyFromSerial    = KEY_INVALID;
+volatile uint16_t   gK5ViewerKeepAlive = 0;
+
+static uint8_t gSerialKeyHoldCount;
+static bool    gSerialKeyLong;
+static uint8_t gSerialParseState;
+
+enum {
+    SERIAL_PARSE_IDLE = 0,
+    SERIAL_PARSE_KA_1,
+    SERIAL_PARSE_KA_2,
+    SERIAL_PARSE_KA_3,
+    SERIAL_PARSE_KEY_1,
+    SERIAL_PARSE_KEY_2,
+    SERIAL_PARSE_KEY_3,
+    SERIAL_PARSE_KEY_3_LONG,
+};
+
+void KEYBOARD_ResetProtocolParser(void)
+{
+    gSerialParseState = SERIAL_PARSE_IDLE;
+}
+
+static void KEYBOARD_InjectKey(uint8_t keyCode, bool keyLong)
+{
+    if (keyCode < KEY_INVALID) {
+        gKeyFromSerial      = (KEY_Code_t)keyCode;
+        gSerialKeyHoldCount = 0;
+        gSerialKeyLong      = keyLong;
+    }
+}
+
+bool KEYBOARD_ProcessProtocolByte(uint8_t b)
+{
+    bool connected = false;
+
+    switch (gSerialParseState) {
+        case SERIAL_PARSE_IDLE:
+            if (b == 0x55)      gSerialParseState = SERIAL_PARSE_KA_1;
+            else if (b == 0xAA) gSerialParseState = SERIAL_PARSE_KEY_1;
+            break;
+
+        case SERIAL_PARSE_KA_1:
+            gSerialParseState = (b == 0xAA) ? SERIAL_PARSE_KA_2 : SERIAL_PARSE_IDLE;
+            break;
+
+        case SERIAL_PARSE_KA_2:
+            gSerialParseState = (b == 0x00) ? SERIAL_PARSE_KA_3 : SERIAL_PARSE_IDLE;
+            break;
+
+        case SERIAL_PARSE_KA_3:
+            if (b == 0x00)
+                connected = true;
+            gSerialParseState = SERIAL_PARSE_IDLE;
+            break;
+
+        case SERIAL_PARSE_KEY_1:
+            gSerialParseState = (b == 0x55) ? SERIAL_PARSE_KEY_2 : SERIAL_PARSE_IDLE;
+            break;
+
+        case SERIAL_PARSE_KEY_2:
+            if (b == 0x03)
+                gSerialParseState = SERIAL_PARSE_KEY_3;
+            else if (b == 0x04)
+                gSerialParseState = SERIAL_PARSE_KEY_3_LONG;
+            else
+                gSerialParseState = SERIAL_PARSE_IDLE;
+            break;
+
+        case SERIAL_PARSE_KEY_3:
+        case SERIAL_PARSE_KEY_3_LONG:
+            KEYBOARD_InjectKey(b, gSerialParseState == SERIAL_PARSE_KEY_3_LONG);
+            connected = true;
+            gSerialParseState = SERIAL_PARSE_IDLE;
+            break;
+
+        default:
+            gSerialParseState = SERIAL_PARSE_IDLE;
+            break;
+    }
+
+    if (connected)
+        gK5ViewerKeepAlive = K5VIEWER_KEEPALIVE_TICKS;
+
+    return connected;
+}
+
+void KEYBOARD_K5ViewerTimeSlice10ms(void)
+{
+    if (gK5ViewerKeepAlive > 0)
+        gK5ViewerKeepAlive--;
+}
+#endif
+
 static const struct {
 
     // Using a 16 bit pre-calculated shift and invert is cheaper
@@ -94,6 +195,22 @@ static const struct {
 
 KEY_Code_t KEYBOARD_Poll(void)
 {
+#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+    // Serial-injected key: hold it for a few polls so the debounce/repeat
+    // logic in app.c sees a press and then a release.
+    if (gKeyFromSerial != KEY_INVALID) {
+        const KEY_Code_t injected = gKeyFromSerial;
+        const uint8_t threshold = gSerialKeyLong ? SERIAL_KEY_LONG_POLLS : SERIAL_KEY_SHORT_POLLS;
+
+        if (++gSerialKeyHoldCount >= threshold) {
+            gKeyFromSerial      = KEY_INVALID;
+            gSerialKeyHoldCount = 0;
+            gSerialKeyLong      = false;
+        }
+        return injected;
+    }
+#endif
+
     KEY_Code_t Key = KEY_INVALID;
 
 //  if (!GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT))
