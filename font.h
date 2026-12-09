@@ -20,7 +20,11 @@
 #include <stdint.h>
 
 
-extern const uint8_t gFontBig[95 - 1][16 - 2];
+#define FONT_BIG_GLYPH_COUNT (95u - 1u)
+#define FONT_BIG_WIDTH       7u
+#define FONT_BIG_BOTTOM_PACKED_SIZE ((FONT_BIG_GLYPH_COUNT * FONT_BIG_WIDTH * 7u + 7u) / 8u)
+extern const uint8_t gFontBigTop[FONT_BIG_GLYPH_COUNT][FONT_BIG_WIDTH];
+extern const uint8_t gFontBigBottomPacked[FONT_BIG_BOTTOM_PACKED_SIZE];
 extern const uint8_t gFontBigDigits[11][26 - 6];
 #define FONT_3X5_GLYPH_COUNT 96u
 #define FONT_3X5_PACKED_SIZE ((FONT_3X5_GLYPH_COUNT * 3u * 6u + 7u) / 8u)

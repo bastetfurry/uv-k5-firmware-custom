@@ -99,8 +99,16 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
         if (pString[i] > ' ' && pString[i] < 127)
         {
             const unsigned int index = pString[i] - ' ' - 1;
-            memcpy(gFrameBuffer[Line + 0] + ofs, &gFontBig[index][0], 7);
-            memcpy(gFrameBuffer[Line + 1] + ofs, &gFontBig[index][7], 7);
+            memcpy(gFrameBuffer[Line + 0] + ofs, gFontBigTop[index], FONT_BIG_WIDTH);
+            uint16_t bit = index * (FONT_BIG_WIDTH * 7u);
+            for (uint8_t column = 0; column < FONT_BIG_WIDTH; column++)
+            {
+                const uint16_t byte = bit >> 3;
+                const uint16_t packed = gFontBigBottomPacked[byte] |
+                    ((uint16_t)gFontBigBottomPacked[byte + 1u] << 8);
+                gFrameBuffer[Line + 1][ofs + column] = (packed >> (bit & 7u)) & 0x7Fu;
+                bit += 7u;
+            }
         }
     }
 }
