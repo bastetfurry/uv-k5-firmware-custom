@@ -1080,7 +1080,12 @@ void UI_DisplayMain(void)
                     Level = 2;
                 }
                 */
-                Level = gRxVfo->OUTPUT_POWER - 1;
+                uint8_t currentPower = gRxVfo->OUTPUT_POWER;
+
+                if (currentPower == OUTPUT_POWER_USER)
+                    Level = gSetting_set_pwr;
+                else
+                    Level = currentPower - 1;
             }
             else
             if (mode == VFO_MODE_RX)
