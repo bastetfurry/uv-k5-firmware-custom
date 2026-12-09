@@ -114,17 +114,11 @@ ifeq ($(ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE),1)
   endif
 endif
 
-# The ENABLE_FEAT_F4HWN_* family is meaningless with the F4HWN mods off.
-# List kept explicit: keep in sync when a new family flag is added.
-F4HWN_FAMILY ?= GAME SCREENSHOT SPECTRUM RX_TX_TIMER CHARGING_C SLEEP \
-                RESUME_STATE NARROWER INV CTR RESCUE_OPS VOL RESET_CHANNEL \
-                PMR GMRS_FRS_MURS CA DEBUG
-
+# The stock (non-F4HWN) UI is not maintained in this tree: it calls APIs and
+# EEPROM fields that only exist with ENABLE_FEAT_F4HWN=1 (e.g. KEY_LOCK_PTT).
+# Reject the configuration early instead of failing halfway through the build.
 ifeq ($(ENABLE_FEAT_F4HWN),0)
-  F4HWN_FAMILY_ON := $(strip $(foreach f,$(F4HWN_FAMILY),$(if $(filter 1,$(ENABLE_FEAT_F4HWN_$(f))),$(f))))
-  ifneq ($(F4HWN_FAMILY_ON),)
-    $(error ENABLE_FEAT_F4HWN=0 requires the ENABLE_FEAT_F4HWN_* family off (still on: $(F4HWN_FAMILY_ON)))
-  endif
+  $(error ENABLE_FEAT_F4HWN=0 is not supported in this tree)
 endif
 
 # Show-data switches have no data source without the AM fix.
