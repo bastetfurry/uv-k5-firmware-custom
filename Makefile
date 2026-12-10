@@ -116,6 +116,7 @@ else ifeq ($(EDITION_STRING),Broadcast)
 	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 0
 	ENABLE_PTT_ID                    := 0
 	ENABLE_FEAT_F4HWN_CALLSIGN_ROGER := 1
+	ENABLE_FEAT_F4HWN_K5CTRL_REMOTE  := 1
 else ifeq ($(EDITION_STRING),Basic)
 	ENABLE_SPECTRUM                  := 1
 	ENABLE_FMRADIO                   := 1
@@ -146,6 +147,7 @@ else ifeq ($(EDITION_STRING),RescueOps)
 	ENABLE_NOAA                      := 1
 	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 1
 	ENABLE_FEAT_F4HWN_CALLSIGN_ROGER := 1
+	ENABLE_FEAT_F4HWN_K5CTRL_REMOTE  := 1
 else ifeq ($(EDITION_STRING),Game)
 	ENABLE_SPECTRUM                  := 0
 	ENABLE_FMRADIO                   := 1
