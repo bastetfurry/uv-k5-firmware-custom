@@ -162,9 +162,10 @@ static uint8_t DBm2S(int dbm)
 {
     uint8_t i = 0;
     dbm *= -1;
+    // U8RssiMap holds the S1..S9+10 thresholds, anything weaker than S1 is S0
     for (i = 0; i < ARRAY_SIZE(U8RssiMap); i++)
     {
-        if (dbm >= U8RssiMap[i])
+        if (dbm > U8RssiMap[i])
         {
             return i;
         }
@@ -1470,7 +1471,7 @@ static void RenderStill()
 
     int dbm = Rssi2DBm(scanInfo.rssi);
     uint8_t s = DBm2S(dbm);
-    sprintf(String, "S: %u", s);
+    sprintf(String, s > 9 ? "S: 9+" : "S: %u", s);
     GUI_DisplaySmallest(String, 4, 25, false, true);
     sprintf(String, "%d dBm", dbm);
     GUI_DisplaySmallest(String, 28, 25, false, true);
