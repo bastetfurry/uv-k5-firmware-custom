@@ -295,12 +295,22 @@ const char gSubMenu_PONMSG[][8] =
     "NONE"
 };
 
+#ifdef ENABLE_FEAT_F4HWN_CALLSIGN_ROGER
+const char gSubMenu_ROGER[][6] =
+{
+    "OFF",
+    "ROGER",
+    "MDC",
+    "CW-ID"
+};
+#else
 const char gSubMenu_ROGER[][6] =
 {
     "OFF",
     "ROGER",
     "MDC"
 };
+#endif
 
 const char gSubMenu_RESET[][4] =
 {
