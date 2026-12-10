@@ -729,7 +729,11 @@ static void UpdateCurrentFreq(bool inc)
 
 static void UpdateCurrentFreqStill(bool inc)
 {
-    uint8_t offset = modulationTypeTuneSteps[settings.modulationType];
+    // At the 8.33 kHz step every frequency is snapped to the aviation channel
+    // grid, so a 100/500 Hz fine step would be rounded back to the current
+    // channel. Step one grid channel instead.
+    uint16_t offset = GetScanStep() == 833 ? 833
+                      : modulationTypeTuneSteps[settings.modulationType];
     uint32_t f = fMeasure;
     if (inc && f < F_MAX)
     {
