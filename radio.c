@@ -1177,9 +1177,27 @@ void RADIO_SendCssTail(void)
     SYSTEM_DelayMs(200);
 }
 
+#ifdef ENABLE_PTT_ID
+// Apollo/Quindar and the DTMF down-code already end the transmission; the
+// roger feature (beep, MDC or CW-ID) would only stack another end signal.
+static bool PTT_ID_SendsEndSignal(void)
+{
+    const PTT_ID_t mode = gCurrentVfo->DTMF_PTT_ID_TX_MODE;
+
+    return mode == PTT_ID_APOLLO
+        || mode == PTT_ID_TX_DOWN
+        || mode == PTT_ID_BOTH;
+}
+#endif
+
 void RADIO_SendEndOfTransmission(void)
 {
-    BK4819_PlayRoger();
+#ifdef ENABLE_PTT_ID
+    if (!PTT_ID_SendsEndSignal())
+#endif
+    {
+        BK4819_PlayRoger();
+    }
     DTMF_SendEndOfTransmission();
 
     // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
