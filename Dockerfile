@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.6
 
 # Parametric Alpine tag. Override at build time with:
-#   docker build --build-arg ALPINE_TAG=3.21 -t uvk5 .
-# Examples: 3.22, 3.21, 3.19, edge
-ARG ALPINE_TAG=3.21
+#   docker build --build-arg ALPINE_TAG=3.23 -t uvk5 .
+# Examples: 3.23, 3.22, 3.19, edge
+ARG ALPINE_TAG=3.23
 FROM alpine:${ALPINE_TAG}
 
 # Toolchain and utilities needed to build the firmware
