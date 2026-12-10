@@ -1714,14 +1714,22 @@ static void Tick()
     UART_ParseK5Viewer();
 #endif
 
-#ifdef ENABLE_AM_FIX
+#if defined(ENABLE_AM_FIX) || defined(ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE)
     if (gNextTimeslice)
     {
         gNextTimeslice = false;
+    #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+        // APP_TimeSlice10ms does not run here, so age the viewer keepalive on
+        // this 10 ms tick. Without it the connection never expires, the frame
+        // stream never stops and the forced full frame is never requested.
+        KEYBOARD_K5ViewerTimeSlice10ms();
+    #endif
+    #ifdef ENABLE_AM_FIX
         if (settings.modulationType == MODULATION_AM && !lockAGC)
         {
             AM_fix_10ms(vfo); // allow AM_Fix to apply its AGC action
         }
+    #endif
     }
 #endif
 
@@ -1783,7 +1791,15 @@ static void Tick()
         Render();
         // For screenshot
         #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
-            getScreenShot(false);
+            #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+                // APP_TimeSlice10ms does not run here, so honour the
+                // "full frame on connect" request from the viewer as well.
+                if (gK5ViewerForceFull && gKeyReading0 == KEY_INVALID) {
+                    gK5ViewerForceFull = false;
+                    getScreenShot(true);
+                } else
+            #endif
+                getScreenShot(false);
         #endif
         redrawScreen = false;
     }

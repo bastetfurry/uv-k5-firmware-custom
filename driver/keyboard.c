@@ -33,11 +33,19 @@ bool       gWasFKeyPressed  = false;
 #define SERIAL_KEY_SHORT_POLLS     5
 #define SERIAL_KEY_LONG_POLLS      45
 #define K5VIEWER_KEEPALIVE_TICKS   100
+#define SERIAL_KEY_QUEUE_LEN       4
 
 volatile KEY_Code_t gKeyFromSerial    = KEY_INVALID;
 volatile uint16_t   gK5ViewerKeepAlive = 0;
 volatile bool       gK5ViewerForceFull = false;
 
+// Pending keys, packed as key | 0x80 for a long press. 4 slots are enough to
+// cover screens that stop polling (the spectrum blocks input while a sweep is
+// running) without dropping a key that arrives before the previous one is
+// consumed.
+static uint8_t gSerialKeyQueue[SERIAL_KEY_QUEUE_LEN];
+static uint8_t gSerialKeyHead;
+static uint8_t gSerialKeyCount;
 static uint8_t gSerialKeyHoldCount;
 static bool    gSerialKeyLong;
 static uint8_t gSerialParseState;
@@ -60,11 +68,12 @@ void KEYBOARD_ResetProtocolParser(void)
 
 static void KEYBOARD_InjectKey(uint8_t keyCode, bool keyLong)
 {
-    if (keyCode < KEY_INVALID) {
-        gKeyFromSerial      = (KEY_Code_t)keyCode;
-        gSerialKeyHoldCount = 0;
-        gSerialKeyLong      = keyLong;
-    }
+    if (keyCode >= KEY_INVALID || gSerialKeyCount >= SERIAL_KEY_QUEUE_LEN)
+        return;
+
+    gSerialKeyQueue[(gSerialKeyHead + gSerialKeyCount) % SERIAL_KEY_QUEUE_LEN] =
+        (uint8_t)(keyCode | (keyLong ? 0x80 : 0));
+    gSerialKeyCount++;
 }
 
 bool KEYBOARD_ProcessProtocolByte(uint8_t b)
@@ -202,6 +211,17 @@ static const struct {
 KEY_Code_t KEYBOARD_Poll(void)
 {
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+    // Pop the next queued key once the previous one has been released.
+    if (gKeyFromSerial == KEY_INVALID && gSerialKeyCount != 0) {
+        const uint8_t entry = gSerialKeyQueue[gSerialKeyHead];
+
+        gSerialKeyHead = (gSerialKeyHead + 1) % SERIAL_KEY_QUEUE_LEN;
+        gSerialKeyCount--;
+        gKeyFromSerial      = (KEY_Code_t)(entry & 0x7F);
+        gSerialKeyHoldCount = 0;
+        gSerialKeyLong      = (entry & 0x80) != 0;
+    }
+
     // Serial-injected key: hold it for a few polls so the debounce/repeat
     // logic in app.c sees a press and then a release.
     if (gKeyFromSerial != KEY_INVALID) {
