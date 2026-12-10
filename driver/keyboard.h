@@ -58,6 +58,7 @@ extern volatile bool       gK5ViewerForceFull;
 bool KEYBOARD_ProcessProtocolByte(uint8_t b);
 void KEYBOARD_ResetProtocolParser(void);
 void KEYBOARD_K5ViewerTimeSlice10ms(void);
+void KEYBOARD_FlushInjectedKeys(void);
 #endif
 
 KEY_Code_t KEYBOARD_Poll(void);

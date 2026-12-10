@@ -141,6 +141,15 @@ void KEYBOARD_K5ViewerTimeSlice10ms(void)
     if (gK5ViewerKeepAlive > 0)
         gK5ViewerKeepAlive--;
 }
+
+void KEYBOARD_FlushInjectedKeys(void)
+{
+    gKeyFromSerial      = KEY_INVALID;
+    gSerialKeyHoldCount = 0;
+    gSerialKeyLong      = false;
+    gSerialKeyHead      = 0;
+    gSerialKeyCount     = 0;
+}
 #endif
 
 static const struct {

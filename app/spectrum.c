@@ -1807,6 +1807,16 @@ static void Tick()
 
 void APP_RunSpectrum()
 {
+    #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+        // The serial key that opened this screen is still held by the
+        // injection path and would be consumed again here (KEY_5 would open
+        // the frequency input). Drop it and start with a clean key state.
+        KEYBOARD_FlushInjectedKeys();
+        kbd.current = KEY_INVALID;
+        kbd.prev    = KEY_INVALID;
+        kbd.counter = 0;
+    #endif
+
     // TX here coz it always? set to active VFO
     vfo = gEeprom.TX_VFO;
 #ifdef ENABLE_FEAT_F4HWN_SPECTRUM
