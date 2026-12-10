@@ -485,8 +485,8 @@ static void CMD_0602_WriteBK4819Reg(const uint8_t *pBuffer)
 }
 #endif
 
-#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
-void UART_ParseK5Viewer(void)
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+void UART_ParseK5Ctrl(void)
 {
     const uint16_t DmaLength = DMA_CH0->ST & 0xFFFU;
 
@@ -509,8 +509,8 @@ void UART_ParseK5Viewer(void)
 
 bool UART_IsCommandAvailable(void)
 {
-#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
-    UART_ParseK5Viewer();
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+    UART_ParseK5Ctrl();
 #endif
     uint16_t Index;
     uint16_t TailIndex;

@@ -237,7 +237,7 @@ def run_viewer(args: argparse.Namespace, ser: serial.Serial):
     font = pygame.font.SysFont("monospace", 14, bold=True)
     rects = keypad_rects(window_width, radio_h)
 
-    base_title = f"Quansheng K5Viewer v{VERSION} by F4HWN"
+    base_title = f"Quansheng K5Ctrl v{VERSION}"
     pygame.display.set_caption(f"{base_title} – No data")
 
     fg_color, bg_color = COLOR_SETS[DEFAULT_COLOR][1:]
@@ -346,9 +346,9 @@ def cmd_list_ports(args: argparse.Namespace):
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="K5Viewer",
-        description="A live viewer and optional remote keypad for UV-K5 radios with F4HWN firmware",
-        epilog="F4HWN repo: https://github.com/armel/uv-k5-firmware-custom"
+        prog="K5Ctrl",
+        description="A live viewer and remote keypad for the Quansheng UV-K5/K6 V1 (K5V1 firmware)",
+        epilog="K5ctrl: https://github.com/bastetfurry/uv-k5-firmware-custom"
     )
     parser.add_argument("--list-ports", action="store_true", help="list available ports and exit")
     parser.add_argument("--port", type=str, help="serial port to use (in place of 'DEFAULT_PORT')")
@@ -363,7 +363,7 @@ def main():
         exit(0)
     # Running viewer
     if not args.port and not DEFAULT_PORT:
-        print("Please specify the serial port to use or set 'DEFAULT_PORT', do 'k5viewer.py --help' for help")
+        print("Please specify the serial port to use or set 'DEFAULT_PORT', do 'k5ctrl.py --help' for help")
         exit(1)
     serial_port = args.port or DEFAULT_PORT
     try:

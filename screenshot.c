@@ -51,7 +51,7 @@ void getScreenShot(bool force)
         return;
     }
 
-#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
     // UART_Send is blocking; don't let a frame transfer swallow an injected key.
     if (gKeyReading0 != KEY_INVALID) return;
 #endif

@@ -193,21 +193,34 @@ This game has no ambition beyond fun — the idea was simply to explore what’s
 
 ![Game](https://github.com/user-attachments/assets/9b6c8ca1-2f98-45a9-a904-c37ac64dbbc6)
 
-# K5 Viewer (⛔️ **disable in Basic & Game editions **)
+# K5ctrl — remote control and screen viewer
 
-K5Viewer is a lightweight viewer that displays the live screen output of the Quansheng K5 transceiver (running F4HWN firmware), transmitted via UART to your computer through a Baofeng/Kenwood-style USB-to-Serial cable.
+K5ctrl is a local Python client for the Quansheng UV-K5/K6 V1. It displays the
+radio's live 128×64 screen and provides a remote keypad: digits, MENU, UP,
+DOWN, EXIT, STAR, F, and optionally PTT, SIDE1 and SIDE2.
+
+The v4.4 release shipped the viewer-only **K5Viewer** client; K5ctrl adds
+remote key input to the V1 firmware. It runs on your computer and talks to the
+radio over a Baofeng/Kenwood-style USB-to-serial cable. The frames match the
+K1 firmware, so the browser
+[K5Viewer](https://armel.github.io/k5viewer/) can drive the V1 build too.
 
 > [!WARNING]
-> K5Viewer IS NOT A REMOTE CONTROL TOOL.
+> **PTT, SIDE1 and SIDE2 are TX-capable.** They stay disabled unless
+> `--allow-ptt-side` is passed. PTT is a short pulse; the firmware
+> auto-releases it.
 
-Here is a quick tutorial for dummies:
+Quick start:
 
-1. Flash your Quansheng K5 with K5V1 firmware v4.4 (Bandscope, Broadcast, or RescueOps edition only)
-2. Keep the K5 connected to your PC via the USB cable
-3. Go to [https://armel.github.io/k5viewer/](https://armel.github.io/k5viewer/)
-4. Click Connect (and select the serial port)
+1. Flash a K5V1 build with the remote keypad enabled; the edition matrix in
+   the main README lists which editions include it.
+2. Connect the K5 to your computer with the USB-to-serial cable.
+3. Run `k5ctrl.py --port /dev/ttyUSB0` (see
+   [`k5ctrl/README.md`](https://github.com/bastetfurry/uv-k5-firmware-custom/tree/main/k5ctrl)).
+   Add `--allow-ptt-side` only if you want the TX-capable keys.
 
-That’s it. Nothing to install. Nothing to configure. Just plug and view 🤭
+The client shows the live screen, saves PNG screenshots and injects short or
+long key presses through the on-screen keypad.
 
 https://github.com/user-attachments/assets/62f67980-6f86-4b6f-b900-c293655a919c
 

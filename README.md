@@ -10,16 +10,13 @@ added. The EEPROM layout and CHIRP compatibility are unchanged from v4.3.
 
 ## Editions
 
-| Edition | Bandscope | FM broadcast | VOX | AirCopy | K5Viewer | Notes |
+| Edition | Bandscope | FM broadcast | VOX | AirCopy | K5Ctrl | Notes |
 |---|---|---|---|---|---|---|
 | Bandscope | yes | no | no | yes | yes | spectrum / scanner |
 | Broadcast | no | yes | yes | yes | yes | FM broadcast |
 | RescueOps | no | no | yes | yes | yes | first responders, NOAA |
 | Basic | yes (simplified) | yes | no | no | no | smallest feature set |
 | Game | no | yes | no | yes | no | breakout game |
-
-All editions fit the 60 KiB application flash; the free space per edition is
-listed in the release notes.
 
 ## Flash
 
@@ -35,11 +32,10 @@ The v4.3 driver still matches this release.
 
 ## Build
 
-The edition flag sets live in `compile-with-docker.sh` (Docker toolchain).
-That script prunes unused Docker images and volumes, so run it in a dedicated
-environment if other Docker state matters. A plain Makefile build works too;
-use the Docker image for reproducible binaries. The project manual is in the
-vendored [`wiki/Home.md`](wiki/Home.md), taken from the upstream F4HWN wiki.
+The firmware builds with the project's Docker image (`Dockerfile`), with the
+edition selected by `EDITION_STRING` (for example
+`make EDITION_STRING=Bandscope`). The project manual is in the vendored
+[`wiki/Home.md`](wiki/Home.md), taken from the upstream F4HWN wiki.
 
 ## Credits
 

@@ -1,12 +1,9 @@
-# K5Viewer remote UI control — agent guide
+# K5Ctrl remote UI control — operator guide
 
-Practical guide for driving the radio through the K5Viewer serial link. Derived
-from the firmware source (`app/main.c`, `app/menu.c`, `app/app.c`,
-`app/action.c`, `driver/keyboard.c`, `screenshot.c`) and from hands-on remote
-testing.
+Practical guide for driving the radio through the K5Ctrl serial link.
 
-The radio must be running a build with
-`ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE=1` and `ENABLE_FEAT_F4HWN_SCREENSHOT=1`.
+The radio must be running a K5V1 build with the remote keypad enabled (see the
+edition matrix in the main README).
 
 ## 1. Serial protocol
 
@@ -33,7 +30,7 @@ Radio -> PC frames: `AA 55 02 <len_hi> <len_lo> <blocks...> 0A`, each block is
   baud (~270 ms). Keys sent while a frame is being transmitted are often lost
   or merged. This is the main source of "the menu did something random".
 - **Blind mode** (recommended for any multi-key sequence): send one keepalive,
-  then send **no** keepalives for ~2.2 s. `gK5ViewerKeepAlive` expires (100
+  then send **no** keepalives for ~2.2 s. `gK5CtrlKeepAlive` expires (100
   ticks = 1 s), `UART_IsCableConnected()` goes false and the frame stream
   stops after a few more calls. Key input still works (the parser runs in
   `APP_TimeSlice10ms`). Send the sequence with 0.3-0.5 s between keys, then

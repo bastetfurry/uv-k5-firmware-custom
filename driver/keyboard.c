@@ -27,17 +27,17 @@ KEY_Code_t gKeyReading1     = KEY_INVALID;
 uint16_t   gDebounceCounter = 0;
 bool       gWasFKeyPressed  = false;
 
-#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
-// K5Viewer remote keypad.
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+// K5Ctrl remote keypad.
 // PC -> radio: 55 AA 00 00 keepalive, AA 55 03 <key> short, AA 55 04 <key> long.
 #define SERIAL_KEY_SHORT_POLLS     5
 #define SERIAL_KEY_LONG_POLLS      45
-#define K5VIEWER_KEEPALIVE_TICKS   100
+#define K5CTRL_KEEPALIVE_TICKS   100
 #define SERIAL_KEY_QUEUE_LEN       4
 
 volatile KEY_Code_t gKeyFromSerial    = KEY_INVALID;
-volatile uint16_t   gK5ViewerKeepAlive = 0;
-volatile bool       gK5ViewerForceFull = false;
+volatile uint16_t   gK5CtrlKeepAlive = 0;
+volatile bool       gK5CtrlForceFull = false;
 
 // Pending keys, packed as key | 0x80 for a long press. 4 slots are enough to
 // cover screens that stop polling (the spectrum blocks input while a sweep is
@@ -128,18 +128,18 @@ bool KEYBOARD_ProcessProtocolByte(uint8_t b)
     if (connected) {
         // First packet after a disconnect: ask the screenshot path for a
         // complete frame, even if the UI is currently static.
-        if (gK5ViewerKeepAlive == 0)
-            gK5ViewerForceFull = true;
-        gK5ViewerKeepAlive = K5VIEWER_KEEPALIVE_TICKS;
+        if (gK5CtrlKeepAlive == 0)
+            gK5CtrlForceFull = true;
+        gK5CtrlKeepAlive = K5CTRL_KEEPALIVE_TICKS;
     }
 
     return connected;
 }
 
-void KEYBOARD_K5ViewerTimeSlice10ms(void)
+void KEYBOARD_K5CtrlTimeSlice10ms(void)
 {
-    if (gK5ViewerKeepAlive > 0)
-        gK5ViewerKeepAlive--;
+    if (gK5CtrlKeepAlive > 0)
+        gK5CtrlKeepAlive--;
 }
 
 void KEYBOARD_FlushInjectedKeys(void)
@@ -219,7 +219,7 @@ static const struct {
 
 KEY_Code_t KEYBOARD_Poll(void)
 {
-#ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
     // Pop the next queued key once the previous one has been released.
     if (gKeyFromSerial == KEY_INVALID && gSerialKeyCount != 0) {
         const uint8_t entry = gSerialKeyQueue[gSerialKeyHead];

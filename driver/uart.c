@@ -107,9 +107,9 @@ void UART_LogSend(const void *pBuffer, uint32_t Size)
 
 #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
     bool UART_IsCableConnected(void) {
-    #ifdef ENABLE_FEAT_F4HWN_K5VIEWER_REMOTE
-        // The K5Viewer parser consumes the keepalive and key frames.
-        return gK5ViewerKeepAlive > 0;
+    #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+        // The K5Ctrl parser consumes the keepalive and key frames.
+        return gK5CtrlKeepAlive > 0;
     #else
         for (size_t i = 0; i < sizeof(UART_DMA_Buffer); i++) {
             if (UART_DMA_Buffer[i] == 0x55) {
