@@ -121,6 +121,14 @@ ifeq ($(ENABLE_FEAT_F4HWN),0)
   $(error ENABLE_FEAT_F4HWN=0 is not supported in this tree)
 endif
 
+# NOAA and the spectrum share plain key 5. With NOAA enabled the spectrum has
+# no UI entry and would be dead code; reject the combination at parse time.
+ifeq ($(ENABLE_NOAA),1)
+  ifeq ($(ENABLE_SPECTRUM),1)
+    $(error ENABLE_SPECTRUM=1 is not supported with ENABLE_NOAA=1)
+  endif
+endif
+
 # Show-data switches have no data source without the AM fix.
 ifeq ($(ENABLE_AM_FIX),0)
   ifneq ($(ENABLE_AM_FIX_SHOW_DATA),0)
