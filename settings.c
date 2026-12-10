@@ -30,15 +30,24 @@
 #ifdef ENABLE_FEAT_F4HWN_RESET_CHANNEL
 static const uint32_t gDefaultFrequencyTable[] =
 {
-    14500000,    //
-    14550000,    //
-    43300000,    //
-    43320000,    //
-    43350000     //
+    14550000,   //
+    43350000,   //
+    44608125,   //
+    12150000,   //
 };
 #endif
 
 EEPROM_Config_t gEeprom = { 0 };
+
+static void SETTINGS_LoadDtmfCode(uint16_t addr, char *dest, size_t size, const char *def)
+{
+    uint8_t buf[16];
+    EEPROM_ReadBuffer(addr, buf, size);
+    if (DTMF_ValidateCodes((char *)buf, size))
+        memcpy(dest, buf, size);
+    else
+        strcpy(dest, def);
+}
 
 void SETTINGS_InitEEPROM(void)
 {
@@ -187,7 +196,7 @@ void SETTINGS_InitEEPROM(void)
     gEeprom.DTMF_SEPARATE_CODE           = DTMF_ValidateCodes((char *)(Data + 1), 1) ? Data[1] : '*';
     gEeprom.DTMF_GROUP_CALL_CODE         = DTMF_ValidateCodes((char *)(Data + 2), 1) ? Data[2] : '#';
     gEeprom.DTMF_DECODE_RESPONSE         = (Data[3] <   4) ? Data[3] : 0;
-    gEeprom.DTMF_auto_reset_time         = (Data[4] <  61) ? Data[4] : (Data[4] >= 5) ? Data[4] : 10;
+    gEeprom.DTMF_auto_reset_time         = (Data[4] < 61 && Data[4] >= 5) ? Data[4] : 10;
 #endif
     gEeprom.DTMF_PRELOAD_TIME            = (Data[5] < 101) ? Data[5] * 10 : 300;
     gEeprom.DTMF_FIRST_CODE_PERSIST_TIME = (Data[6] < 101) ? Data[6] * 10 : 100;
@@ -202,46 +211,21 @@ void SETTINGS_InitEEPROM(void)
 
     // 0EE0..0EE7
 
-    EEPROM_ReadBuffer(0x0EE0, Data, sizeof(gEeprom.ANI_DTMF_ID));
-    if (DTMF_ValidateCodes((char *)Data, sizeof(gEeprom.ANI_DTMF_ID))) {
-        memcpy(gEeprom.ANI_DTMF_ID, Data, sizeof(gEeprom.ANI_DTMF_ID));
-    } else {
-        strcpy(gEeprom.ANI_DTMF_ID, "123");
-    }
+    SETTINGS_LoadDtmfCode(0x0EE0, gEeprom.ANI_DTMF_ID, sizeof(gEeprom.ANI_DTMF_ID), "123");
 
 
     // 0EE8..0EEF
-    EEPROM_ReadBuffer(0x0EE8, Data, sizeof(gEeprom.KILL_CODE));
-    if (DTMF_ValidateCodes((char *)Data, sizeof(gEeprom.KILL_CODE))) {
-        memcpy(gEeprom.KILL_CODE, Data, sizeof(gEeprom.KILL_CODE));
-    } else {
-        strcpy(gEeprom.KILL_CODE, "ABCD9");
-    }
+    SETTINGS_LoadDtmfCode(0x0EE8, gEeprom.KILL_CODE, sizeof(gEeprom.KILL_CODE), "ABCD9");
 
     // 0EF0..0EF7
-    EEPROM_ReadBuffer(0x0EF0, Data, sizeof(gEeprom.REVIVE_CODE));
-    if (DTMF_ValidateCodes((char *)Data, sizeof(gEeprom.REVIVE_CODE))) {
-        memcpy(gEeprom.REVIVE_CODE, Data, sizeof(gEeprom.REVIVE_CODE));
-    } else {
-        strcpy(gEeprom.REVIVE_CODE, "9DCBA");
-    }
+    SETTINGS_LoadDtmfCode(0x0EF0, gEeprom.REVIVE_CODE, sizeof(gEeprom.REVIVE_CODE), "9DCBA");
 #endif
 
     // 0EF8..0F07
-    EEPROM_ReadBuffer(0x0EF8, Data, sizeof(gEeprom.DTMF_UP_CODE));
-    if (DTMF_ValidateCodes((char *)Data, sizeof(gEeprom.DTMF_UP_CODE))) {
-        memcpy(gEeprom.DTMF_UP_CODE, Data, sizeof(gEeprom.DTMF_UP_CODE));
-    } else {
-        strcpy(gEeprom.DTMF_UP_CODE, "12345");
-    }
+    SETTINGS_LoadDtmfCode(0x0EF8, gEeprom.DTMF_UP_CODE, sizeof(gEeprom.DTMF_UP_CODE), "12345");
 
     // 0F08..0F17
-    EEPROM_ReadBuffer(0x0F08, Data, sizeof(gEeprom.DTMF_DOWN_CODE));
-    if (DTMF_ValidateCodes((char *)Data, sizeof(gEeprom.DTMF_DOWN_CODE))) {
-        memcpy(gEeprom.DTMF_DOWN_CODE, Data, sizeof(gEeprom.DTMF_DOWN_CODE));
-    } else {
-        strcpy(gEeprom.DTMF_DOWN_CODE, "54321");
-    }
+    SETTINGS_LoadDtmfCode(0x0F08, gEeprom.DTMF_DOWN_CODE, sizeof(gEeprom.DTMF_DOWN_CODE), "54321");
 
     // 0F18..0F1F
     EEPROM_ReadBuffer(0x0F18, Data, 8);
@@ -413,6 +397,12 @@ void SETTINGS_LoadCalibration(void)
         gBatteryCalibration[0] = 1900;
         gBatteryCalibration[1] = 2000;
     }
+    // A wiped calibration zone (0x0000 / 0xFFFF) leaves [3] invalid. It is the
+    // divisor of the battery-voltage computation, so the reading collapses to
+    // "critical" and the radio can be trapped in reduced service -> reset.
+    // Bounds match MENU_BATCAL's accepted range, so a real calibration is kept.
+    if (gBatteryCalibration[3] < 1500 || gBatteryCalibration[3] > 3500)
+        gBatteryCalibration[3] = 2000;
     gBatteryCalibration[5] = 2300;
 
     #ifdef ENABLE_VOX
@@ -524,6 +514,15 @@ void SETTINGS_FactoryReset(bool bIsAll)
 
     if (bIsAll)
     {
+        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
+            // The wipe above leaves 0x0E70 erased (0xFF). Byte 4 bit 1 is
+            // MENU_LOCK there, so Reset All would reboot with the menu locked.
+            // Clear KEY_LOCK/MENU_LOCK/SET_KEY to their reset defaults.
+            EEPROM_ReadBuffer(0x0E70, Template, sizeof(Template));
+            Template[4] &= (uint8_t)~0x7F;
+            EEPROM_WriteBuffer(0x0E70, Template);
+        #endif
+
         RADIO_InitInfo(gRxVfo, FREQ_CHANNEL_FIRST + BAND6_400MHz, 43350000);
 
         #ifdef ENABLE_FEAT_F4HWN_RESET_CHANNEL
@@ -539,7 +538,13 @@ void SETTINGS_FactoryReset(bool bIsAll)
         #endif
 
         #ifdef ENABLE_FEAT_F4HWN
-            EEPROM_WriteBuffer(0x1FF0, Template);
+            // 0xFF decodes as "everything on": inverted LCD, contrast 15,
+            // SetLck/SetMet/SetGui set, timer on, 60-minute sleep and 16
+            // spectrum steps (see SETTINGS_InitEEPROM and app/spectrum.c).
+            // Write the real defaults instead: byte 3 = 25 kHz / 64 steps /
+            // wide, byte 5 = contrast 10 with every display flag cleared.
+            const uint8_t DefaultSettings[8] = { 0x00, 0x00, 0x00, 0xC4, 0x00, 0x0A, 0x00, 0x00 };
+            EEPROM_WriteBuffer(0x1FF0, DefaultSettings);
         #endif
     }
 }
@@ -1052,5 +1057,10 @@ void SETTINGS_ResetTxLock(void)
         State[4] |= (1 << 6);
         EEPROM_WriteBuffer(OffsetVFO + 8, State);
     }
+
+    // Refresh both VFOs so the active channel picks up the TX_LOCK bits that
+    // were just written; otherwise it keeps transmitting until a channel change.
+    RADIO_ConfigureChannel(0, VFO_CONFIGURE_RELOAD);
+    RADIO_ConfigureChannel(1, VFO_CONFIGURE_RELOAD);
 }
 #endif

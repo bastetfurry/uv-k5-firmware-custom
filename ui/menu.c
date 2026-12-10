@@ -656,9 +656,9 @@ void UI_DisplayMenu(void)
             if (gSubMenuSelection == 0)
                 strcpy(String, gSubMenu_OFF_ON[0]);
             else if (gSubMenuSelection < 105)
-                sprintf(String, "D%03oN", DCS_Options[gSubMenuSelection -   1]);
+                sprintf(String, "D%03oN", DCS_GetOption(gSubMenuSelection -   1));
             else
-                sprintf(String, "D%03oI", DCS_Options[gSubMenuSelection - 105]);
+                sprintf(String, "D%03oI", DCS_GetOption(gSubMenuSelection - 105));
             break;
 
         case MENU_R_CTCS:
@@ -1156,7 +1156,8 @@ void UI_DisplayMenu(void)
                     gaugeMax = 63;
                     #endif
                 }
-                gEeprom.VOLUME_GAIN = gSubMenuSelection;
+                // Do not apply the selection live: EXIT must cancel the change
+                // gEeprom.VOLUME_GAIN = gSubMenuSelection;
                 BK4819_WriteRegister(BK4819_REG_48,
                     (11u << 12)                |     // ??? .. 0 ~ 15, doesn't seem to make any difference
                     ( 0u << 10)                |     // AF Rx Gain-1
@@ -1262,8 +1263,8 @@ void UI_DisplayMenu(void)
 
         char *pPrintStr = String;
 
-        if (gSubMenuSelection < 0) {
-            pPrintStr = "NULL";
+        if (gSubMenuSelection < 0 || !IS_MR_CHANNEL(gSubMenuSelection)) {
+            pPrintStr = "EMPTY";
         } else {
             UI_GenerateChannelStringEx(String, true, gSubMenuSelection);
             pPrintStr = String;
@@ -1276,7 +1277,7 @@ void UI_DisplayMenu(void)
         pPrintStr = String[0] ? String : "--";
 
         // channel name and scan-list
-        if (gSubMenuSelection < 0 || !gEeprom.SCAN_LIST_ENABLED[i]) {
+        if (gSubMenuSelection < 0 || !IS_MR_CHANNEL(gSubMenuSelection) || !gEeprom.SCAN_LIST_ENABLED[i]) {
             UI_PrintString(pPrintStr, menu_item_x1, menu_item_x2, 2, 8);
         } else {
             /*

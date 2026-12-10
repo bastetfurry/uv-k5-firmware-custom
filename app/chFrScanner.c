@@ -37,6 +37,25 @@ uint8_t             initialCROSS_BAND_RX_TX;
 static void NextFreqChannel(void);
 static void NextMemChannel(void);
 
+void CHFRSCANNER_ManualResume(const int8_t scan_direction)
+{
+    if (FUNCTION_IsRx())
+    {
+        // Abort the current reception before a user-forced scan step, otherwise
+        // HandleReceive() can re-apply the carrier resume delay on the next tick.
+        gMonitor         = false;
+        gRxReceptionMode = RX_MODE_NONE;
+
+        FUNCTION_Init();
+        FUNCTION_Select(FUNCTION_FOREGROUND);
+    }
+
+    CHFRSCANNER_Start(false, scan_direction);
+
+    gScanPauseDelayIn_10ms = 1;
+    gScheduleScanListen    = false;
+}
+
 void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_direction)
 {
     if (storeBackupSettings) {

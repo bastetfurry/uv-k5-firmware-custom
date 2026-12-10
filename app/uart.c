@@ -250,8 +250,6 @@ static void CMD_0514(const uint8_t *pBuffer)
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
     
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
 
     SendVersion();
 }
@@ -271,6 +269,10 @@ static void CMD_051B(const uint8_t *pBuffer)
     #ifdef ENABLE_FMRADIO
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
     #endif
+
+    // Reject reads that do not fit in the fixed-size reply buffer.
+    if (pCmd->Size > sizeof(Reply.Data.Data))
+        return;
 
     memset(&Reply, 0, sizeof(Reply));
     Reply.Header.ID   = 0x051C;
@@ -439,8 +441,6 @@ static void CMD_052F(const uint8_t *pBuffer)
 
     Timestamp = pCmd->Timestamp;
 
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
 
     SendVersion();
 }

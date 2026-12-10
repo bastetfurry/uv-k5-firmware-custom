@@ -32,6 +32,26 @@
     #include "screenshot.h"
 #endif
 
+// Welcome lines are read from EEPROM without a guaranteed terminator. Stop at
+// any non-printable byte and clear the line, so erased or corrupted settings
+// cannot print garbage or make strlen() read past the buffer.
+static void UI_SanitizeWelcomeLine(char *Line, uint8_t Size)
+{
+    for (uint8_t i = 0; i < Size; i++)
+    {
+        if (Line[i] == 0)
+            return;
+
+        if (Line[i] < 0x20 || Line[i] > 0x7E)
+        {
+            memset(Line, 0, Size);
+            return;
+        }
+    }
+
+    Line[Size - 1] = 0;
+}
+
 void UI_DisplayReleaseKeys(void)
 {
     memset(gStatusLine,  0, sizeof(gStatusLine));
@@ -77,6 +97,9 @@ void UI_DisplayWelcome(void)
 
         EEPROM_ReadBuffer(0x0EB0, WelcomeString0, 16);
         EEPROM_ReadBuffer(0x0EC0, WelcomeString1, 16);
+
+        UI_SanitizeWelcomeLine(WelcomeString0, sizeof(WelcomeString0));
+        UI_SanitizeWelcomeLine(WelcomeString1, sizeof(WelcomeString1));
 
         sprintf(WelcomeString2, "%u.%02uV %u%%",
                 gBatteryVoltageAverage / 100,

@@ -106,6 +106,11 @@ void UI_DisplayLock(void)
                                 if ((gEeprom.POWER_ON_PASSWORD) == Password)
                                 {
                                     AUDIO_PlayBeep(BEEP_1KHZ_60MS_OPTIONAL);
+
+                                    // Consume the still-held digit: no release event for it,
+                                    // and no synthetic hold event while it is still down.
+                                    gKeyReading1  = KEY_INVALID;
+                                    gKeyBeingHeld = true;
                                     return;
                                 }
 

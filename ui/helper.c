@@ -65,15 +65,22 @@ void UI_GenerateChannelStringEx(char *pString, const bool bShowPrefix, const uin
     }
 }
 
-void UI_PrintStringBuffer(const char *pString, uint8_t * buffer, uint32_t char_width, const uint8_t *font)
+void UI_PrintStringBuffer(const char *pString, uint8_t *buffer, const uint8_t *font)
 {
     const size_t Length = strlen(pString);
-    const unsigned int char_spacing = char_width + 1;
+    const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
     for (size_t i = 0; i < Length; i++) {
         const unsigned int index = pString[i] - ' ' - 1;
         if (pString[i] > ' ' && pString[i] < 127) {
             const uint32_t offset = i * char_spacing + 1;
-            memcpy(buffer + offset, font + index * char_width, char_width);
+            uint16_t bit = index * FONT_SMALL_WIDTH * 7u;
+
+            for (uint8_t column = 0; column < FONT_SMALL_WIDTH; column++) {
+                const uint16_t byte = bit >> 3;
+                const uint16_t packed = font[byte] | ((uint16_t)font[byte + 1u] << 8);
+                buffer[offset + column] = (packed >> (bit & 7u)) & 0x7Fu;
+                bit += 7u;
+            }
         }
     }
 }
@@ -92,58 +99,62 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
         if (pString[i] > ' ' && pString[i] < 127)
         {
             const unsigned int index = pString[i] - ' ' - 1;
-            memcpy(gFrameBuffer[Line + 0] + ofs, &gFontBig[index][0], 7);
-            memcpy(gFrameBuffer[Line + 1] + ofs, &gFontBig[index][7], 7);
+            memcpy(gFrameBuffer[Line + 0] + ofs, gFontBigTop[index], FONT_BIG_WIDTH);
+            uint16_t bit = index * (FONT_BIG_WIDTH * 7u);
+            for (uint8_t column = 0; column < FONT_BIG_WIDTH; column++)
+            {
+                const uint16_t byte = bit >> 3;
+                const uint16_t packed = gFontBigBottomPacked[byte] |
+                    ((uint16_t)gFontBigBottomPacked[byte + 1u] << 8);
+                gFrameBuffer[Line + 1][ofs + column] = (packed >> (bit & 7u)) & 0x7Fu;
+                bit += 7u;
+            }
         }
     }
 }
 
-void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_t Line, uint8_t char_width, const uint8_t *font)
+void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_t Line, const uint8_t *font)
 {
     const size_t Length = strlen(pString);
-    const unsigned int char_spacing = char_width + 1;
+    const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
 
     if (End > Start) {
         Start += (((End - Start) - Length * char_spacing) + 1) / 2;
     }
 
-    UI_PrintStringBuffer(pString, gFrameBuffer[Line] + Start, char_width, font);
+    UI_PrintStringBuffer(pString, gFrameBuffer[Line] + Start, font);
 }
 
 
 void UI_PrintStringSmallNormal(const char *pString, uint8_t Start, uint8_t End, uint8_t Line)
 {
-    UI_PrintStringSmall(pString, Start, End, Line, ARRAY_SIZE(gFontSmall[0]), (const uint8_t *)gFontSmall);
+    UI_PrintStringSmall(pString, Start, End, Line, gFontSmallPacked);
 }
 
 void UI_PrintStringSmallBold(const char *pString, uint8_t Start, uint8_t End, uint8_t Line)
 {
 #ifdef ENABLE_SMALL_BOLD
-    const uint8_t *font = (uint8_t *)gFontSmallBold;
-    const uint8_t char_width = ARRAY_SIZE(gFontSmallBold[0]);
+    const uint8_t *font = gFontSmallBoldPacked;
 #else
-    const uint8_t *font = (uint8_t *)gFontSmall;
-    const uint8_t char_width = ARRAY_SIZE(gFontSmall[0]);
+    const uint8_t *font = gFontSmallPacked;
 #endif
 
-    UI_PrintStringSmall(pString, Start, End, Line, char_width, font);
+    UI_PrintStringSmall(pString, Start, End, Line, font);
 }
 
 void UI_PrintStringSmallBufferNormal(const char *pString, uint8_t * buffer)
 {
-    UI_PrintStringBuffer(pString, buffer, ARRAY_SIZE(gFontSmall[0]), (uint8_t *)gFontSmall);
+    UI_PrintStringBuffer(pString, buffer, gFontSmallPacked);
 }
 
 void UI_PrintStringSmallBufferBold(const char *pString, uint8_t * buffer)
 {
 #ifdef ENABLE_SMALL_BOLD
-    const uint8_t *font = (uint8_t *)gFontSmallBold;
-    const uint8_t char_width = ARRAY_SIZE(gFontSmallBold[0]);
+    const uint8_t *font = gFontSmallBoldPacked;
 #else
-    const uint8_t *font = (uint8_t *)gFontSmall;
-    const uint8_t char_width = ARRAY_SIZE(gFontSmall[0]);
+    const uint8_t *font = gFontSmallPacked;
 #endif
-    UI_PrintStringBuffer(pString, buffer, char_width, font);
+    UI_PrintStringBuffer(pString, buffer, font);
 }
 
 void UI_DisplayFrequency(const char *string, uint8_t X, uint8_t Y, bool center)
@@ -278,8 +289,12 @@ static void sort(int16_t *a, int16_t *b)
 
       while ((c = *p++) && c != '\0') {
         c -= 0x20;
+        uint16_t bit = (uint16_t)c * 3u * 6u;
         for (int i = 0; i < 3; ++i) {
-          pixels = gFont3x5[c][i];
+          const uint16_t byte = bit >> 3;
+          const uint16_t packed = gFont3x5Packed[byte] | ((uint16_t)gFont3x5Packed[byte + 1u] << 8);
+          pixels = (packed >> (bit & 7u)) & 0x3Fu;
+          bit += 6u;
           for (int j = 0; j < 6; ++j) {
             if (pixels & 1) {
               if (statusbar)

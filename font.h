@@ -20,12 +20,22 @@
 #include <stdint.h>
 
 
-extern const uint8_t gFontBig[95 - 1][16 - 2];
+#define FONT_BIG_GLYPH_COUNT (95u - 1u)
+#define FONT_BIG_WIDTH       7u
+#define FONT_BIG_BOTTOM_PACKED_SIZE ((FONT_BIG_GLYPH_COUNT * FONT_BIG_WIDTH * 7u + 7u) / 8u)
+extern const uint8_t gFontBigTop[FONT_BIG_GLYPH_COUNT][FONT_BIG_WIDTH];
+extern const uint8_t gFontBigBottomPacked[FONT_BIG_BOTTOM_PACKED_SIZE];
 extern const uint8_t gFontBigDigits[11][26 - 6];
-extern const uint8_t gFont3x5[96][3];
-extern const uint8_t gFontSmall[95 - 1][6];
+#define FONT_3X5_GLYPH_COUNT 96u
+#define FONT_3X5_PACKED_SIZE ((FONT_3X5_GLYPH_COUNT * 3u * 6u + 7u) / 8u)
+extern const uint8_t gFont3x5Packed[FONT_3X5_PACKED_SIZE];
+#define FONT_SMALL_WIDTH       6u
+#define FONT_SMALL_GLYPH_COUNT (95u - 1u)
+#define FONT_SMALL_PACKED_SIZE ((FONT_SMALL_GLYPH_COUNT * FONT_SMALL_WIDTH * 7u + 7u) / 8u)
+
+extern const uint8_t gFontSmallPacked[FONT_SMALL_PACKED_SIZE];
 #ifdef ENABLE_SMALL_BOLD
-    extern const uint8_t gFontSmallBold[95 - 1][6];
+    extern const uint8_t gFontSmallBoldPacked[FONT_SMALL_PACKED_SIZE];
 #endif
 
 #endif

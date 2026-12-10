@@ -84,7 +84,7 @@ ENABLE_EXPERIMENTAL_CLFAGS      ?= 1
 #############################################################
 
 ifeq ($(ENABLE_FEAT_F4HWN),1)
-	TARGET = f4hwn
+	TARGET = k5v1
 else
 	TARGET = firmware
 endif
@@ -107,6 +107,7 @@ OBJS =
 # Startup files
 OBJS += start.o
 OBJS += init.o
+OBJS += compact_div.o
 ifeq ($(ENABLE_OVERLAY),1)
 	OBJS += sram-overlay.o
 endif
@@ -246,12 +247,12 @@ ifeq ($(ENABLE_FEAT_F4HWN),1)
 	AUTHOR_STRING_1 ?= EGZUMER
 	VERSION_STRING_1 ?= v0.22
 
-	AUTHOR_STRING_2 ?= F4HWN
+	AUTHOR_STRING_2 ?= K5V1
 	VERSION_STRING_2 ?= v4.3
 
 	EDITION_STRING ?= Custom
 
-	AUTHOR_STRING ?= $(AUTHOR_STRING_1)+$(AUTHOR_STRING_2)
+	AUTHOR_STRING ?= $(AUTHOR_STRING_2)
 	VERSION_STRING ?= $(VERSION_STRING_2)
 
 	SQL_TONE ?= 550 # For SA818, use 600 and python3 sa818.py --port /dev/ttyS2 radio --frequency 434.975 --ctcss 71.9 --tail Open

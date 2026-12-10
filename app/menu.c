@@ -1596,6 +1596,39 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 {
+    const bool editing_name = !gCssBackgroundScan
+        && UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME
+        && gIsInSubMenu
+        && edit_index >= 0;
+
+    if (editing_name)
+    {
+        if (bKeyPressed && bKeyHeld)
+        {   // long press: step back one character
+            if (edit_index > 0)
+            {
+                edit_index--;
+                gAskForConfirmation = 0;
+                gRequestDisplayScreen = DISPLAY_MENU;
+            }
+            return;
+        }
+
+        if (bKeyPressed)
+            return; // short press: wait to see whether the key is held
+
+        if (!bKeyHeld)
+        {   // release: step back, or leave at cursor 0
+            if (edit_index == 0)
+                goto Skip;
+
+            edit_index--;
+            gAskForConfirmation = 0;
+            gRequestDisplayScreen = DISPLAY_MENU;
+        }
+        return;
+    }
+
     if (bKeyHeld || !bKeyPressed)
         return;
 
@@ -1611,6 +1644,7 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
         {
             if (gInputBoxIndex == 0 || UI_MENU_GetCurrentMenuId() != MENU_OFFSET)
             {
+Skip:
                 gAskForConfirmation = 0;
                 gIsInSubMenu        = false;
                 gInputBoxIndex      = 0;
@@ -1960,16 +1994,7 @@ void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
     switch (Key)
     {
-        case KEY_0:
-        case KEY_1:
-        case KEY_2:
-        case KEY_3:
-        case KEY_4:
-        case KEY_5:
-        case KEY_6:
-        case KEY_7:
-        case KEY_8:
-        case KEY_9:
+        case KEY_0...KEY_9:
             MENU_Key_0_to_9(Key, bKeyPressed, bKeyHeld);
             break;
         case KEY_MENU:
