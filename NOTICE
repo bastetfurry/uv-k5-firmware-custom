@@ -1,0 +1,32 @@
+NOTICE
+
+K5V1 — community firmware for the Quansheng UV-K5/K6 V1
+
+K5V1 is a community continuation of the F4HWN edition of the Quansheng
+UV-K5/K6 V1 firmware and backports bug fixes into it. The firmware is derived from:
+
+  UV-K5 firmware
+  Copyright 2023 Dual Tachyon
+  https://github.com/DualTachyon/uv-k5-firmware
+
+  F4HWN edition
+  Copyright Armel Fauveau (F4HWN) and contributors
+  https://github.com/armel/uv-k5-firmware-custom
+
+Bug fixes are backported from the actively developed UV-K1/K5V3 tree:
+
+  UV-K1/K5V3 firmware
+  Copyright Armel Fauveau (F4HWN) and contributors
+  https://github.com/armel/uv-k1-k5v3-firmware-custom
+
+and, where noted, from mrkusypl's UV-K5 fork:
+
+  https://github.com/mrkusypl/uv-k5-firmware-custom
+  Copyright mrkusypl and contributors
+
+Every backported change credits its upstream commit hash and author in
+the commit message. Only bug fixes are backported; no upstream feature
+work is included.
+
+This firmware is distributed under the Apache License, Version 2.0.
+See LICENSE for the full text.
