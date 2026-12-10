@@ -1812,9 +1812,9 @@ void APP_RunSpectrum()
         // injection path and would be consumed again here (KEY_5 would open
         // the frequency input). Drop it and start with a clean key state.
         KEYBOARD_FlushInjectedKeys();
-        kbd.current = KEY_INVALID;
-        kbd.prev    = KEY_INVALID;
-        kbd.counter = 0;
+        Spectrum_kbd.current = KEY_INVALID;
+        Spectrum_kbd.prev    = KEY_INVALID;
+        Spectrum_kbd.counter = 0;
     #endif
 
     // TX here coz it always? set to active VFO
