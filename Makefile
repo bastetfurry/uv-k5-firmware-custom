@@ -84,6 +84,86 @@ ENABLE_OVERLAY                  ?= 0
 ENABLE_LTO                      ?= 1
 ENABLE_EXPERIMENTAL_CLFAGS      ?= 1
 
+# ---- EDITION CONFIGURATION ----
+# EDITION_STRING selects the release configuration, so a plain
+# `make EDITION_STRING=Bandscope` builds the same firmware as the release
+# tooling. Individual ENABLE_* values can still be overridden on the command
+# line.
+
+ifeq ($(EDITION_STRING),Bandscope)
+	ENABLE_SPECTRUM                  := 1
+	ENABLE_FMRADIO                   := 0
+	ENABLE_VOX                       := 0
+	ENABLE_AIRCOPY                   := 1
+	ENABLE_FEAT_F4HWN_SCREENSHOT     := 1
+	ENABLE_FEAT_F4HWN_GAME           := 0
+	ENABLE_FEAT_F4HWN_PMR            := 1
+	ENABLE_FEAT_F4HWN_GMRS_FRS_MURS  := 1
+	ENABLE_NOAA                      := 0
+	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 0
+	ENABLE_PTT_ID                    := 0
+	ENABLE_FEAT_F4HWN_CALLSIGN_ROGER := 1
+else ifeq ($(EDITION_STRING),Broadcast)
+	ENABLE_SPECTRUM                  := 0
+	ENABLE_FMRADIO                   := 1
+	ENABLE_VOX                       := 1
+	ENABLE_AIRCOPY                   := 1
+	ENABLE_FEAT_F4HWN_SCREENSHOT     := 1
+	ENABLE_FEAT_F4HWN_GAME           := 0
+	ENABLE_FEAT_F4HWN_PMR            := 1
+	ENABLE_FEAT_F4HWN_GMRS_FRS_MURS  := 1
+	ENABLE_NOAA                      := 0
+	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 0
+	ENABLE_PTT_ID                    := 0
+	ENABLE_FEAT_F4HWN_CALLSIGN_ROGER := 1
+else ifeq ($(EDITION_STRING),Basic)
+	ENABLE_SPECTRUM                  := 1
+	ENABLE_FMRADIO                   := 1
+	ENABLE_VOX                       := 0
+	ENABLE_AIRCOPY                   := 0
+	ENABLE_FEAT_F4HWN_GAME           := 0
+	ENABLE_FEAT_F4HWN_SPECTRUM       := 0
+	ENABLE_FEAT_F4HWN_PMR            := 1
+	ENABLE_FEAT_F4HWN_GMRS_FRS_MURS  := 1
+	ENABLE_NOAA                      := 0
+	ENABLE_AUDIO_BAR                 := 0
+	ENABLE_FEAT_F4HWN_RESUME_STATE   := 0
+	ENABLE_FEAT_F4HWN_CHARGING_C     := 0
+	ENABLE_FEAT_F4HWN_INV            := 1
+	ENABLE_FEAT_F4HWN_CTR            := 0
+	ENABLE_FEAT_F4HWN_NARROWER       := 1
+	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 0
+	ENABLE_PTT_ID                    := 0
+else ifeq ($(EDITION_STRING),RescueOps)
+	ENABLE_SPECTRUM                  := 0
+	ENABLE_FMRADIO                   := 0
+	ENABLE_VOX                       := 1
+	ENABLE_AIRCOPY                   := 1
+	ENABLE_FEAT_F4HWN_SCREENSHOT     := 1
+	ENABLE_FEAT_F4HWN_GAME           := 0
+	ENABLE_FEAT_F4HWN_PMR            := 1
+	ENABLE_FEAT_F4HWN_GMRS_FRS_MURS  := 1
+	ENABLE_NOAA                      := 1
+	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 1
+	ENABLE_FEAT_F4HWN_CALLSIGN_ROGER := 1
+else ifeq ($(EDITION_STRING),Game)
+	ENABLE_SPECTRUM                  := 0
+	ENABLE_FMRADIO                   := 1
+	ENABLE_VOX                       := 0
+	ENABLE_AIRCOPY                   := 1
+	ENABLE_FEAT_F4HWN_GAME           := 1
+	ENABLE_FEAT_F4HWN_PMR            := 1
+	ENABLE_FEAT_F4HWN_GMRS_FRS_MURS  := 1
+	ENABLE_NOAA                      := 0
+	ENABLE_FEAT_F4HWN_RESCUE_OPS     := 0
+	ENABLE_PTT_ID                    := 0
+else ifeq ($(EDITION_STRING),Standard)
+	ENABLE_SPECTRUM                  := 0
+	ENABLE_FMRADIO                   := 0
+	ENABLE_AIRCOPY                   := 0
+	ENABLE_NOAA                      := 0
+endif
+
 # ---- BUILD OPTION DEPENDENCY VALIDATION ----
 # Hard dependencies abort the build instead of silently producing a firmware
 # without the requested feature. Cosmetic debug switches are only clamped.
