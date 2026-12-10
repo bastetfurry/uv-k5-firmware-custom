@@ -14,6 +14,7 @@
  *     limitations under the License.
  */
 #include "app/spectrum.h"
+#include "app/uart.h"
 #include "am_fix.h"
 #include "audio.h"
 #include "misc.h"
@@ -1707,14 +1708,28 @@ static void UpdateListening()
 
 static void Tick()
 {
-#ifdef ENABLE_AM_FIX
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+    // The spectrum loop does not run APP_TimeSlice10ms, so poll the viewer
+    // protocol here; otherwise remote keys never reach this screen.
+    UART_ParseK5Ctrl();
+#endif
+
+#if defined(ENABLE_AM_FIX) || defined(ENABLE_FEAT_F4HWN_K5CTRL_REMOTE)
     if (gNextTimeslice)
     {
         gNextTimeslice = false;
+    #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+        // APP_TimeSlice10ms does not run here, so age the viewer keepalive on
+        // this 10 ms tick. Without it the connection never expires, the frame
+        // stream never stops and the forced full frame is never requested.
+        KEYBOARD_K5CtrlTimeSlice10ms();
+    #endif
+    #ifdef ENABLE_AM_FIX
         if (settings.modulationType == MODULATION_AM && !lockAGC)
         {
             AM_fix_10ms(vfo); // allow AM_Fix to apply its AGC action
         }
+    #endif
     }
 #endif
 
@@ -1776,7 +1791,15 @@ static void Tick()
         Render();
         // For screenshot
         #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
-            getScreenShot(false);
+            #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+                // APP_TimeSlice10ms does not run here, so honour the
+                // "full frame on connect" request from the viewer as well.
+                if (gK5CtrlForceFull && gKeyReading0 == KEY_INVALID) {
+                    gK5CtrlForceFull = false;
+                    getScreenShot(true);
+                } else
+            #endif
+                getScreenShot(false);
         #endif
         redrawScreen = false;
     }
@@ -1784,6 +1807,16 @@ static void Tick()
 
 void APP_RunSpectrum()
 {
+    #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+        // The serial key that opened this screen is still held by the
+        // injection path and would be consumed again here (KEY_5 would open
+        // the frequency input). Drop it and start with a clean key state.
+        KEYBOARD_FlushInjectedKeys();
+        Spectrum_kbd.current = KEY_INVALID;
+        Spectrum_kbd.prev    = KEY_INVALID;
+        Spectrum_kbd.counter = 0;
+    #endif
+
     // TX here coz it always? set to active VFO
     vfo = gEeprom.TX_VFO;
 #ifdef ENABLE_FEAT_F4HWN_SPECTRUM

@@ -50,6 +50,17 @@ extern KEY_Code_t gKeyReading1;
 extern uint16_t   gDebounceCounter;
 extern bool       gWasFKeyPressed;
 
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+// Serial key injection (K5Ctrl remote keypad).
+extern volatile KEY_Code_t gKeyFromSerial;
+extern volatile uint16_t   gK5CtrlKeepAlive;
+extern volatile bool       gK5CtrlForceFull;
+bool KEYBOARD_ProcessProtocolByte(uint8_t b);
+void KEYBOARD_ResetProtocolParser(void);
+void KEYBOARD_K5CtrlTimeSlice10ms(void);
+void KEYBOARD_FlushInjectedKeys(void);
+#endif
+
 KEY_Code_t KEYBOARD_Poll(void);
 
 #endif

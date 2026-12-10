@@ -32,6 +32,7 @@
 #include "driver/crc.h"
 #include "driver/eeprom.h"
 #include "driver/gpio.h"
+#include "driver/keyboard.h"
 #include "driver/uart.h"
 #include "functions.h"
 #include "misc.h"
@@ -484,8 +485,33 @@ static void CMD_0602_WriteBK4819Reg(const uint8_t *pBuffer)
 }
 #endif
 
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+void UART_ParseK5Ctrl(void)
+{
+    const uint16_t DmaLength = DMA_CH0->ST & 0xFFFU;
+
+    while (gUART_WriteIndex != DmaLength)
+    {
+        const uint8_t b = UART_DMA_Buffer[gUART_WriteIndex];
+
+        // Leave AB CD command frames for UART_IsCommandAvailable().
+        if (b == 0xABU)
+        {
+            KEYBOARD_ResetProtocolParser();
+            return;
+        }
+
+        KEYBOARD_ProcessProtocolByte(b);
+        gUART_WriteIndex = DMA_INDEX(gUART_WriteIndex, 1);
+    }
+}
+#endif
+
 bool UART_IsCommandAvailable(void)
 {
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+    UART_ParseK5Ctrl();
+#endif
     uint16_t Index;
     uint16_t TailIndex;
     uint16_t Size;

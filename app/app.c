@@ -1382,6 +1382,10 @@ void APP_TimeSlice10ms(void)
     gNextTimeslice = false;
     gFlashLightBlinkCounter++;
 
+#ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+    KEYBOARD_K5CtrlTimeSlice10ms();
+#endif
+
 #ifdef ENABLE_AM_FIX
     if (gRxVfo->Modulation == MODULATION_AM) {
         AM_fix_10ms(gEeprom.RX_VFO);
@@ -1423,9 +1427,16 @@ void APP_TimeSlice10ms(void)
     }
 
     #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
-    if (gUpdateDisplayCurrent || gUpdateStatusCurrent) {
-        getScreenShot(false);
-    }
+    #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+        if (gK5CtrlForceFull && gKeyReading0 == KEY_INVALID) {
+            gK5CtrlForceFull = false;
+            getScreenShot(true);
+        }
+        else
+    #endif
+        if (gUpdateDisplayCurrent || gUpdateStatusCurrent) {
+            getScreenShot(false);
+        }
     #endif
 
     // Skipping authentic device checks

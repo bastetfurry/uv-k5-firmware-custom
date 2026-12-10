@@ -20,6 +20,7 @@
 #include "bsp/dp32g030/syscon.h"
 #include "bsp/dp32g030/uart.h"
 #include "driver/uart.h"
+#include "driver/keyboard.h"
 
 static bool UART_IsLogEnabled;
 uint8_t UART_DMA_Buffer[256];
@@ -106,6 +107,10 @@ void UART_LogSend(const void *pBuffer, uint32_t Size)
 
 #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
     bool UART_IsCableConnected(void) {
+    #ifdef ENABLE_FEAT_F4HWN_K5CTRL_REMOTE
+        // The K5Ctrl parser consumes the keepalive and key frames.
+        return gK5CtrlKeepAlive > 0;
+    #else
         for (size_t i = 0; i < sizeof(UART_DMA_Buffer); i++) {
             if (UART_DMA_Buffer[i] == 0x55) {
                 UART_DMA_Buffer[i] = 0x00;  // Clear only the matched byte
@@ -113,5 +118,6 @@ void UART_LogSend(const void *pBuffer, uint32_t Size)
             }
         }
         return false;
+    #endif
     }
 #endif
