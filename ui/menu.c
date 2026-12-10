@@ -110,9 +110,13 @@ const t_menu_item MenuList[] =
 #ifdef ENABLE_DTMF_CALLING
     {"ANI ID",      MENU_ANI_ID        },
 #endif
+#ifdef ENABLE_PTT_ID
     {"UPCode",      MENU_UPCODE        },
     {"DWCode",      MENU_DWCODE        },
+#endif
+#ifdef ENABLE_PTT_ID
     {"PTT ID",      MENU_PTT_ID        },
+#endif
     {"D ST",        MENU_D_ST          },
 #ifdef ENABLE_DTMF_CALLING
     {"D Resp",      MENU_D_RSP         },
@@ -267,6 +271,7 @@ const char gSubMenu_D_RSP[][11] =
 };
 #endif
 
+#ifdef ENABLE_PTT_ID
 const char* const gSubMenu_PTT_ID[] =
 {
     "OFF",
@@ -275,6 +280,7 @@ const char* const gSubMenu_PTT_ID[] =
     "UP+DOWN\nCODE",
     "APOLLO\nQUINDAR"
 };
+#endif
 
 const char gSubMenu_PONMSG[][8] =
 {
@@ -953,6 +959,7 @@ void UI_DisplayMenu(void)
             strcpy(String, gEeprom.ANI_DTMF_ID);
             break;
 #endif
+#ifdef ENABLE_PTT_ID
         case MENU_UPCODE:
             sprintf(String, "%.8s\n%.8s", gEeprom.DTMF_UP_CODE, gEeprom.DTMF_UP_CODE + 8);
             break;
@@ -960,6 +967,7 @@ void UI_DisplayMenu(void)
         case MENU_DWCODE:
             sprintf(String, "%.8s\n%.8s", gEeprom.DTMF_DOWN_CODE, gEeprom.DTMF_DOWN_CODE + 8);
             break;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_RSP:
@@ -974,9 +982,11 @@ void UI_DisplayMenu(void)
             sprintf(String, "%d*10ms", gSubMenuSelection);
             break;
 
+#ifdef ENABLE_PTT_ID
         case MENU_PTT_ID:
             strcpy(String, gSubMenu_PTT_ID[gSubMenuSelection]);
             break;
+#endif
 
         case MENU_BAT_TXT:
             strcpy(String, gSubMenu_BAT_TXT[gSubMenuSelection]);

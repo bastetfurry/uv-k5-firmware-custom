@@ -39,6 +39,7 @@ static const uint32_t gDefaultFrequencyTable[] =
 
 EEPROM_Config_t gEeprom = { 0 };
 
+#if defined(ENABLE_PTT_ID) || defined(ENABLE_DTMF_CALLING)
 static void SETTINGS_LoadDtmfCode(uint16_t addr, char *dest, size_t size, const char *def)
 {
     uint8_t buf[16];
@@ -48,6 +49,7 @@ static void SETTINGS_LoadDtmfCode(uint16_t addr, char *dest, size_t size, const 
     else
         strcpy(dest, def);
 }
+#endif
 
 void SETTINGS_InitEEPROM(void)
 {
@@ -221,11 +223,13 @@ void SETTINGS_InitEEPROM(void)
     SETTINGS_LoadDtmfCode(0x0EF0, gEeprom.REVIVE_CODE, sizeof(gEeprom.REVIVE_CODE), "9DCBA");
 #endif
 
+#ifdef ENABLE_PTT_ID
     // 0EF8..0F07
     SETTINGS_LoadDtmfCode(0x0EF8, gEeprom.DTMF_UP_CODE, sizeof(gEeprom.DTMF_UP_CODE), "12345");
 
     // 0F08..0F17
     SETTINGS_LoadDtmfCode(0x0F08, gEeprom.DTMF_DOWN_CODE, sizeof(gEeprom.DTMF_DOWN_CODE), "54321");
+#endif
 
     // 0F18..0F1F
     EEPROM_ReadBuffer(0x0F18, Data, 8);

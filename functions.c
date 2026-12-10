@@ -193,8 +193,10 @@ void FUNCTION_Transmit()
 
     DTMF_Reply();
 
+#ifdef ENABLE_PTT_ID
     if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
         BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
+#endif
 
 #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
     if (gAlarmState != ALARM_STATE_OFF) {

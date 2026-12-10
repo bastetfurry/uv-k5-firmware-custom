@@ -14,6 +14,7 @@ ENABLE_ALARM                    ?= 0
 ENABLE_TX1750                   ?= 1
 ENABLE_PWRON_PASSWORD           ?= 0
 ENABLE_DTMF_CALLING             ?= 0
+ENABLE_PTT_ID                   ?= 1
 ENABLE_FLASHLIGHT               ?= 1
 
 # ---- CUSTOM MODS ----
@@ -477,6 +478,9 @@ ifeq ($(ENABLE_SCAN_RANGES),1)
 endif
 ifeq ($(ENABLE_DTMF_CALLING),1)
 	CFLAGS  += -DENABLE_DTMF_CALLING
+endif
+ifeq ($(ENABLE_PTT_ID),1)
+	CFLAGS  += -DENABLE_PTT_ID
 endif
 ifeq ($(ENABLE_REGA),1)
 	CFLAGS  += -DENABLE_REGA
