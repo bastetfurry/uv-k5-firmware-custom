@@ -71,9 +71,7 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
     if (att.band > BAND7_470MHz)
         return false;
 
-    // Only lists 1..3 have a priority pair; 0 ("no list") and 4 ("1+2+3")
-    // used to index the priority arrays out of bounds and skip a channel.
-    if (!checkScanList || scanList < 1 || scanList > 3)
+    if (!checkScanList || scanList > 4)
         return true;
 
     /*
@@ -106,6 +104,12 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
         (scanList == 4 && (att.scanlist1 == 0 && att.scanlist2 == 0 && att.scanlist3 == 0))) {
         return false;
     }
+
+    // Only lists 1..3 have a priority pair; 0 ("no list") and 4 ("1+2+3")
+    // would index the priority arrays out of bounds. Checked after the
+    // membership test above, so lists 0 and 4 still keep their channels only.
+    if (scanList < 1 || scanList > 3)
+        return true;
 
     //return true;
 
