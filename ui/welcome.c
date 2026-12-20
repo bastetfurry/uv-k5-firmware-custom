@@ -101,10 +101,7 @@ void UI_DisplayWelcome(void)
         UI_SanitizeWelcomeLine(WelcomeString0, sizeof(WelcomeString0));
         UI_SanitizeWelcomeLine(WelcomeString1, sizeof(WelcomeString1));
 
-        sprintf(WelcomeString2, "%u.%02uV %u%%",
-                gBatteryVoltageAverage / 100,
-                gBatteryVoltageAverage % 100,
-                BATTERY_VoltsToPercent(gBatteryVoltageAverage));
+        UI_FormatBatteryString(WelcomeString2);
 
         if (gEeprom.POWER_ON_DISPLAY_MODE == POWER_ON_DISPLAY_MODE_VOLTAGE)
         {

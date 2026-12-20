@@ -15,6 +15,7 @@
  */
 
 #include "driver/bk4819-regs.h"
+#include <stddef.h>
 #include <string.h>
 
 #include "am_fix.h"
@@ -458,14 +459,17 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     {   // squelch >= 1
         Base += gEeprom.SQUELCH_LEVEL;                                        // my eeprom squelch-1
                                                                               // VHF   UHF
-        EEPROM_ReadBuffer(Base + 0x00, &pInfo->SquelchOpenRSSIThresh,    1);  //  50    10
-        EEPROM_ReadBuffer(Base + 0x10, &pInfo->SquelchCloseRSSIThresh,   1);  //  40     5
-
-        EEPROM_ReadBuffer(Base + 0x20, &pInfo->SquelchOpenNoiseThresh,   1);  //  65    90
-        EEPROM_ReadBuffer(Base + 0x30, &pInfo->SquelchCloseNoiseThresh,  1);  //  70   100
-
-        EEPROM_ReadBuffer(Base + 0x40, &pInfo->SquelchCloseGlitchThresh, 1);  //  90    90
-        EEPROM_ReadBuffer(Base + 0x50, &pInfo->SquelchOpenGlitchThresh,  1);  // 100   100
+        // one byte every 0x10 from Base, in this order              //  VHF   UHF
+        static const uint8_t sqlField[6] = {
+            offsetof(VFO_Info_t, SquelchOpenRSSIThresh),                //  50    10
+            offsetof(VFO_Info_t, SquelchCloseRSSIThresh),               //  40     5
+            offsetof(VFO_Info_t, SquelchOpenNoiseThresh),               //  65    90
+            offsetof(VFO_Info_t, SquelchCloseNoiseThresh),              //  70   100
+            offsetof(VFO_Info_t, SquelchCloseGlitchThresh),             //  90    90
+            offsetof(VFO_Info_t, SquelchOpenGlitchThresh),              // 100   100
+        };
+        for (unsigned int i = 0; i < 6; i++)
+            EEPROM_ReadBuffer(Base + (i * 0x10), (uint8_t *)pInfo + sqlField[i], 1);
 
 
         uint16_t noise_open   = pInfo->SquelchOpenNoiseThresh;
@@ -652,9 +656,11 @@ void RADIO_SelectVfos(void)
     RADIO_SelectCurrentVfo();
 }
 
-void RADIO_SetupRegisters(bool switchToForeground)
+// Common start of RADIO_SetupRegisters() and RADIO_SetTxParameters():
+// audio path off, speaker flag off, one GPIO off, then the channel filter bandwidth
+static void RADIO_AudioOffAndSetBandwidth(const VFO_Info_t *pVfo, BK4819_GPIO_PIN_t Pin)
 {
-    BK4819_FilterBandwidth_t Bandwidth = gRxVfo->CHANNEL_BANDWIDTH;
+    BK4819_FilterBandwidth_t Bandwidth = pVfo->CHANNEL_BANDWIDTH;
 
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
         if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
@@ -667,7 +673,7 @@ void RADIO_SetupRegisters(bool switchToForeground)
 
     gEnableSpeaker = false;
 
-    BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, false);
+    BK4819_ToggleGpioOut(Pin, false);
 
     switch (Bandwidth)
     {
@@ -678,13 +684,17 @@ void RADIO_SetupRegisters(bool switchToForeground)
         case BK4819_FILTER_BW_NARROW:
         case BK4819_FILTER_BW_NARROWER:
             #ifdef ENABLE_AM_FIX
-//              BK4819_SetFilterBandwidth(Bandwidth, gRxVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
                 BK4819_SetFilterBandwidth(Bandwidth, true);
             #else
                 BK4819_SetFilterBandwidth(Bandwidth, false);
             #endif
             break;
     }
+}
+
+void RADIO_SetupRegisters(bool switchToForeground)
+{
+    RADIO_AudioOffAndSetBandwidth(gRxVfo, BK4819_GPIO6_PIN2_GREEN);
 
     BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, false);
 
@@ -882,37 +892,7 @@ void RADIO_SetupRegisters(bool switchToForeground)
 
 void RADIO_SetTxParameters(void)
 {
-    BK4819_FilterBandwidth_t Bandwidth = gCurrentVfo->CHANNEL_BANDWIDTH;
-
-    #ifdef ENABLE_FEAT_F4HWN_NARROWER
-        if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
-        {
-            Bandwidth = BK4819_FILTER_BW_NARROWER;
-        }
-    #endif
-
-    AUDIO_AudioPathOff();
-
-    gEnableSpeaker = false;
-
-    BK4819_ToggleGpioOut(BK4819_GPIO0_PIN28_RX_ENABLE, false);
-
-    switch (Bandwidth)
-    {
-        default:
-            Bandwidth = BK4819_FILTER_BW_WIDE;
-            [[fallthrough]];
-        case BK4819_FILTER_BW_WIDE:
-        case BK4819_FILTER_BW_NARROW:
-        case BK4819_FILTER_BW_NARROWER:
-            #ifdef ENABLE_AM_FIX
-//              BK4819_SetFilterBandwidth(Bandwidth, gCurrentVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
-                BK4819_SetFilterBandwidth(Bandwidth, true);
-            #else
-                BK4819_SetFilterBandwidth(Bandwidth, false);
-            #endif
-            break;
-    }
+    RADIO_AudioOffAndSetBandwidth(gCurrentVfo, BK4819_GPIO0_PIN28_RX_ENABLE);
 
     BK4819_SetFrequency(gCurrentVfo->pTX->Frequency);
 
